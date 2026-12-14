@@ -1,0 +1,28 @@
+{# Luminaria SUD - play tab. The game is a full-page app (Ultima-style
+   panels, 1300px grid), so the tab offers the door: one button opens the
+   web UI - served straight from the game repo via the module's asset
+   mount - in a new tab. Terminal play needs no UI at all: just ask the
+   AI to play, the luminaria_* tools drive the engine. #}
+<div style="padding:16px;display:flex;flex-direction:column;gap:12px;font-family:'Iowan Old Style',Georgia,serif;">
+    <div>
+        <div style="color:#d4af5e;letter-spacing:.12em;font-variant:small-caps;font-size:16px;">Luminaria SUD</div>
+        <div style="opacity:.65;font-size:12px;margin-top:4px;">a deterministic dungeon crawler with LLM narration</div>
+    </div>
+    <button type="button"
+            onclick="window.open('/ext-assets/luminaria/www/index.html','_blank')"
+            style="cursor:pointer;padding:10px 14px;border-radius:8px;border:1px solid #d4af5e;
+                   background:rgba(212,175,94,.12);color:#d4af5e;font:inherit;font-size:14px;
+                   letter-spacing:.06em;">
+        &#9876; Open Luminaria
+    </button>
+    <div style="opacity:.5;font-size:11.5px;line-height:1.5;">
+        ...or just ask the AI to play. The luminaria tools drive the engine
+        from right here in the chat.
+    </div>
+    <a href="https://github.com/FridayAndCo/FridayAndCo/blob/master/modules/luminaria/README.md"
+       target="_blank" rel="noopener"
+       style="opacity:.55;font-size:11.5px;color:#d4af5e;text-decoration:none;
+              letter-spacing:.04em;">
+        &#128214; How to play &amp; full manual &#8599;
+    </a>
+</div>

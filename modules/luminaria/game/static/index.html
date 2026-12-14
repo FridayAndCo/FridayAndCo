@@ -1,0 +1,1636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Luminaria</title>
+<style>
+  :root{
+  --bg:#120e0a;
+  --panel:#1c1610;
+  --ink:#e7e2d0;
+  --dim:#9a917c;
+  --accent:#d4af5e;
+  --room:#131a2e;
+  --border:#3a2f20;
+  --copper:#b87333;
+  --ember:#d97757;
+}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Iowan Old Style",Georgia,serif;
+  background-image:radial-gradient(ellipse at center, transparent 0%, rgba(18,14,10,.4) 100%)}
+  .wrap{display:grid;grid-template-columns:340px minmax(0,1fr) 232px;grid-template-rows:auto minmax(0,1fr) auto auto auto;
+        gap:12px;padding:12px;max-width:1300px;margin:0 auto;height:100vh}
+  header{grid-area:1/1/2/4;display:flex;align-items:baseline;gap:12px;
+    border-bottom:1px solid rgba(212,175,94,.2);padding-bottom:8px}
+  header h1{font-size:20px;margin:0;color:var(--accent);letter-spacing:.12em;font-variant:small-caps;
+    text-shadow:0 0 12px rgba(212,175,94,.3)}
+  header .sub{color:var(--dim);font-size:13px}
+  #busydot{display:none;width:9px;height:9px;border-radius:50%;background:var(--accent);align-self:center;
+           animation:flicker 2s ease-in-out infinite;box-shadow:0 0 6px 1px rgba(212,175,94,.5)}
+  body.busy #busydot{display:inline-block}
+  @keyframes flicker{0%,100%{opacity:1}25%{opacity:.6}50%{opacity:.9}75%{opacity:.5}}
+  /* v0.6.1: a conspicuous floating pill so waiting on the LLM is obvious. */
+  #busybadge{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:1000;
+    display:none;align-items:center;gap:9px;padding:8px 18px;border-radius:999px;
+    background:rgba(26,20,14,.94);border:1px solid var(--accent);color:var(--accent);
+    font:13px/1 "Iowan Old Style",Georgia,serif;letter-spacing:.06em;
+    box-shadow:0 0 18px rgba(212,175,94,.45), 0 2px 10px rgba(0,0,0,.5);pointer-events:none}
+  body.busy #busybadge{display:flex;animation:busepulse 1.4s ease-in-out infinite}
+  @keyframes busepulse{0%,100%{box-shadow:0 0 18px rgba(212,175,94,.45),0 2px 10px rgba(0,0,0,.5)}
+    50%{box-shadow:0 0 30px rgba(212,175,94,.8),0 2px 10px rgba(0,0,0,.5)}}
+  #busybadge .bdot{width:9px;height:9px;border-radius:50%;background:var(--accent);
+    animation:flicker 1.2s ease-in-out infinite;box-shadow:0 0 8px 2px rgba(212,175,94,.7)}
+  /* v0.6.1: the time/weather badge lives in the Room panel where it's seen. */
+  #roombadge{position:absolute;top:8px;right:10px;font-size:12px;color:var(--accent);
+    letter-spacing:.04em;text-align:right;line-height:1.35;pointer-events:none;
+    text-shadow:0 0 8px rgba(212,175,94,.35)}
+  #roombadge .rbday{color:var(--dim);font-size:11px;display:block}
+  /* v0.8.7: Room panel status strip - Date, Time (phase + icon), Weather (icon).
+     Kept compact and iconic so the panel reads at a glance. */
+  #roomstatus{display:flex;align-items:center;justify-content:flex-end;gap:10px;
+    margin:-2px 0 10px;font-size:13px;color:var(--accent);letter-spacing:.03em;
+    text-shadow:0 0 8px rgba(212,175,94,.3)}
+  #roomstatus .rs-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  #roomstatus .rs-day{color:var(--dim)}
+  #roomstatus .rs-icon{font-size:15px;line-height:1}
+  #roomstatus .rs-phase{color:var(--ink)}
+  #left{grid-area:2/1/3/2;display:flex;flex-direction:column;gap:12px;min-height:0}
+  #room{flex:1;min-height:0}
+  #hud{flex:none;max-height:30%}
+  #party{flex:none;max-height:26%}
+  .panel{background:rgba(26,20,14,.88);border:1px solid var(--border);border-radius:6px;padding:12px;overflow:auto;position:relative;
+  box-shadow:0 0 0 1px rgba(212,175,94,.15), inset 0 0 0 1px rgba(212,175,94,.08)}
+.panel::before,.panel::after{content:"❖";position:absolute;color:rgba(212,175,94,.25);font-size:10px;pointer-events:none}
+.panel::before{top:4px;left:6px}
+.panel::after{top:4px;right:6px}
+  #room{background:rgba(26,20,14,.88)}
+  #room h2,#hud h2,#inv h2,#party h2{margin:0 0 8px;font-size:14px;color:var(--accent);letter-spacing:.08em;
+  font-variant:small-caps;font-weight:600;text-align:center;position:relative;padding:0 40px}
+#room h2::before,#room h2::after,#hud h2::before,#hud h2::after,
+#inv h2::before,#inv h2::after,#party h2::before,#party h2::after{
+  content:"";position:absolute;top:50%;width:30px;height:1px;background:var(--border)}
+#room h2::before,#hud h2::before,#inv h2::before,#party h2::before{left:0}
+#room h2::after,#hud h2::after,#inv h2::after,#party h2::after{right:0}
+  #log{grid-area:2/2/3/3;min-height:0}
+  #actions{grid-area:2/3/3/4;min-height:0}
+  .line{margin:2px 0;white-space:pre-wrap}
+  .say{color:var(--ink)} .warn{color:#d9b45b} .bad{color:#e07a6a}
+  .answer{color:#9fb98f} .answer::before{content:"\00bb ";color:var(--dim)}
+  .narration{color:#d4c4f0;font-style:italic;border-left:3px solid #8a6fd1;padding-left:10px;margin:8px 0;background:rgba(138,111,209,.08)}
+  .panel-room,.panel-hud{color:#8a7a5e;font-size:12.5px;border-left:2px solid var(--border);padding-left:8px;margin:6px 0;opacity:.85}
+  .hud-text{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--dim)}
+  /* --- 2b: structured HUD --- */
+  .bars{display:flex;flex-direction:column;gap:6px}
+  .barrow{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .barrow label{width:64px;color:var(--dim);flex:none}
+  .bar{flex:1;height:10px;background:#0e0a06;border:1px solid var(--border);border-radius:3px;overflow:hidden;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+  .bar i{display:block;height:100%;transition:width .35s ease, background-color .35s ease}
+  /* v0.8.7 polish: HP bar shifts green->amber->red as health drops; a low-HP
+     bar pulses so danger is felt at a glance, not just read as a number. */
+  .bar.hp i{background:#7fbf6a}
+  .bar.hp.warn i{background:#d8b24a}
+  .bar.hp.crit i{background:#c8503a;animation:hpulse 1.1s ease-in-out infinite}
+  @keyframes hpulse{50%{box-shadow:0 0 8px 1px rgba(200,80,58,.7)}}
+  /* Satiety: amber normally, a hungry red-orange pulse when low. */
+  .bar.sat i{background:#c9a24b}
+  .bar.sat.hungry i{background:#c8703a;animation:hpulse 1.3s ease-in-out infinite}
+  /* Insight: a subtle vertical gradient instead of a flat fill. */
+  .bar.ins i{background:linear-gradient(180deg,#b49ae8,#7a5fc0)}
+  /* v0.8.7 polish: gold / virtue "tick" - a brief highlight when the number
+     changes, so gains and losses feel like something happened. */
+  .statline span.tick{animation:stattick .7s ease-out}
+  @keyframes stattick{0%{background:#3a2f1a;border-color:var(--accent);color:#f0e6c8}
+    100%{background:#1a140e;border-color:var(--border);color:var(--dim)}}
+  .statline span.tick-up{animation:stattickup .7s ease-out}
+  @keyframes stattickup{0%{background:#243a1a;border-color:#7fbf6a;color:#bfe8a8}
+    100%{background:#1a140e;border-color:var(--border);color:var(--dim)}}
+  .statline span.tick-down{animation:stattickdown .7s ease-out}
+  @keyframes stattickdown{0%{background:#3a1a1a;border-color:#c8503a;color:#e8a8a8}
+    100%{background:#1a140e;border-color:var(--border);color:var(--dim)}}
+  .barrow b{width:56px;text-align:right;font-weight:600;flex:none}
+  .statline{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px;color:var(--dim)}
+  .statline span{background:#1a140e;border:1px solid var(--border);border-radius:4px;padding:2px 7px;
+    box-shadow:inset 0 1px 0 rgba(231,226,208,.06), inset 0 -1px 0 rgba(0,0,0,.4)}
+  .statline span b{color:var(--ink);font-weight:600}
+  .equipped{margin-top:10px;font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+  .equipped i{color:#d9b45b;font-style:normal}
+  .effects{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .effect{font-size:11.5px;background:#241f10;border:1px solid #5a4a2a;color:#d9b45b;border-radius:6px;padding:1px 7px}
+  .questline{margin-top:10px;font-size:12.5px;border-top:1px solid var(--border);padding-top:8px}
+  .questline small{display:block;color:var(--dim);margin-top:2px}
+  /* --- 2b: inventory panel --- */
+  #inv{flex:none;max-height:30%}
+  .invhead{font-size:11.5px;color:var(--dim);margin-bottom:6px}
+  .invrow{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #2e2517;font-size:13px}
+  .invrow:last-child{border-bottom:0}
+  .invrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .invrow .qty{color:var(--dim);flex:none}
+  .invrow .worn{font-size:10px;color:#9fc2dd;border:1px solid #33505f;border-radius:4px;padding:0 4px;flex:none}
+  /* v0.8.7: on-demand inventory item icons. A small slot at the head of each
+     row; empty shows a "new image" button, filled shows the painted icon. */
+  .itemicon{width:34px;height:34px;flex:none;border:1px solid #4a3d26;border-radius:4px;
+    background:#1a150d;display:inline-flex;align-items:center;justify-content:center;
+    overflow:hidden;vertical-align:middle;margin-right:6px}
+  .itemicon img{width:100%;height:100%;object-fit:cover;display:block}
+  .itemicon button{background:none;border:none;color:#8a7a52;font-size:15px;cursor:pointer;
+    padding:0;line-height:1;width:100%;height:100%}
+  .itemicon button:hover{color:var(--accent)}
+  .itemicon.busy button{opacity:.4;pointer-events:none}
+  .iact{background:#241d12;border:1px solid #4a3d26;border-radius:4px;color:#c9b98a;font-size:10.5px;padding:2px 6px;cursor:pointer;flex:none;
+    box-shadow:inset 0 1px 0 rgba(231,226,208,.07), inset 0 -1px 0 rgba(0,0,0,.35)}
+  .iact:hover{border-color:var(--accent);color:#f0e6c8}
+  body.busy .iact{opacity:.45;pointer-events:none}
+  .invempty{color:var(--dim);font-size:12.5px}
+  /* --- 2c: haul panel (v0.7.18) - a second storage from owned haulers --- */
+  #haul{flex:none;max-height:24%}
+  #haul .invhead{font-size:11.5px;color:var(--dim);margin-bottom:6px}
+  #haul .haulveh{font-size:11px;color:#9a8a5e;margin-bottom:6px;font-style:italic}
+  #haul .haullocked{color:var(--dim);font-size:12px;font-style:italic}
+  #haul .invrow .nm{flex:1}
+  /* --- compass exits --- */
+  .compass{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .compass .ghost,.compass .rose{height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .compass .ghost{color:#4a3d2e;font-size:12px;background:#161009;border:1px dashed #2e2517}
+  .compass .rose{color:#8a6f3e;font-size:15px}
+  .exit{height:46px;border-radius:4px;border:1px solid #4a3d26;background:linear-gradient(180deg,#262013,#1c160c);color:#cbb87f;
+        font:600 15px/1.2 inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+        box-shadow:inset 0 1px 0 rgba(231,226,208,.09), inset 0 -2px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.4);
+        transition:border-color .15s, box-shadow .15s}
+  .exit small{font-weight:400;font-size:10.5px;opacity:.75}
+  .exit:hover{border-color:var(--accent);color:#f0e6c8;box-shadow:inset 0 1px 0 rgba(231,226,208,.09), inset 0 -2px 0 rgba(0,0,0,.45), 0 0 9px 1px rgba(212,175,94,.35)}
+  .exit.door{border-color:#6a5426;background:linear-gradient(180deg,#2c2310,#20180a);color:#d9b45b}
+  .exit.obstacle{border-color:#6a3a30;background:linear-gradient(180deg,#2c1712,#200f0b);color:#e08a6a}
+  .exit.stairs{border-color:#3a5468;background:linear-gradient(180deg,#16232e,#0f1922);color:#8fb8d9}
+  body.busy .exit{opacity:.45;pointer-events:none}
+  /* --- ACTIONS panel: the unified control surface (v0.3.28) --- */
+  #actions h2{margin:0 0 8px;font-size:14px;color:var(--accent);letter-spacing:.08em;
+  font-variant:small-caps;font-weight:600;text-align:center;position:relative;padding:0 40px}
+#actions h2::before,#actions h2::after{content:"";position:absolute;top:50%;width:30px;height:1px;background:var(--border)}
+#actions h2::before{left:0}
+#actions h2::after{right:0}
+  #actions .compass{margin-top:0}
+  #actions .exit{height:40px;font-size:14px}
+  .actcluster{margin:9px 0}
+  .actcluster .clabel{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.09em;margin-bottom:4px}
+  .actrow{display:flex;flex-wrap:wrap;gap:4px}
+  .abtn{background:#1a140e;border:1px solid #2e2517;border-radius:4px;color:#6f5f45;
+        font-size:11.5px;padding:3px 8px;cursor:pointer;flex:none;opacity:.5;transition:opacity .15s}
+  .abtn.lit{background:linear-gradient(180deg,#2c2314,#221a0e);border-color:#5a4a2a;color:#d4c08a;opacity:1;
+        box-shadow:inset 0 1px 0 rgba(231,226,208,.08), inset 0 -1px 0 rgba(0,0,0,.35)}
+  .abtn.lit:hover{border-color:var(--accent);color:#f0e6c8;box-shadow:inset 0 1px 0 rgba(231,226,208,.08), 0 0 7px 1px rgba(212,175,94,.3)}
+  body.busy .abtn{opacity:.35;pointer-events:none}
+  .abtn.verb{border-color:#3a2418;background:#1c100a;color:#a06048;opacity:.5}
+  .abtn.verb.lit{background:linear-gradient(180deg,#2c1510,#200e0a);color:#e08a6a;opacity:1;
+        box-shadow:inset 0 1px 0 rgba(224,138,106,.1), inset 0 -1px 0 rgba(0,0,0,.35)}
+  .abtn.verb.lit:hover{border-color:var(--ember)}
+  .abtn.attack.lit{border-color:#8a4230;color:#e89070;animation:attackpulse 1.5s ease-in-out infinite}
+  @keyframes attackpulse{50%{box-shadow:0 0 9px 2px rgba(217,119,87,.5)}}
+  .abtn.sleep.inn.lit{border-color:#6a5426;color:#d9b45b}
+  .abtn.narrate.on{border-color:#8a6fd1;color:#d4c4f0}
+  .abtn.narrate.off{border-color:#3a3040;color:#8a7f95}
+  .hotspots{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .hot{background:linear-gradient(180deg,#262013,#1c160c);border:1px solid #4a3d26;border-radius:4px;padding:6px 12px;font-size:14px;color:#cbb87f;
+    box-shadow:inset 0 1px 0 rgba(231,226,208,.07), inset 0 -1px 0 rgba(0,0,0,.35)}
+  button.hot{font:inherit;font-size:14px;font-weight:400;cursor:pointer;color:#cbb87f}
+  button.hot:hover{border-color:var(--accent);color:#f0e6c8;box-shadow:inset 0 1px 0 rgba(231,226,208,.07), 0 0 7px 1px rgba(212,175,94,.3)}
+  body.busy button.hot{opacity:.45;pointer-events:none}
+  #promptbar{grid-area:3/1/4/4;display:none;gap:8px;align-items:center}
+  #promptbar label{color:var(--accent);white-space:pre-wrap}
+  #promptbar input{flex:1;background:#0e0a06;border:1px solid var(--accent);border-radius:4px;color:var(--ink);padding:10px 12px;font:inherit;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+  .controls{grid-area:4/1/5/4;display:flex;gap:8px}
+  input#cmd{flex:1;background:#0e0a06;border:1px solid var(--border);border-radius:4px;color:var(--ink);padding:10px 12px;font:inherit;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+  button{background:linear-gradient(180deg,#e0bc68,#b8923f);color:#241a08;border:1px solid #8a6f3e;border-radius:4px;padding:0 16px;
+    font:inherit;font-weight:600;cursor:pointer;letter-spacing:.04em;
+    box-shadow:inset 0 1px 0 rgba(255,240,200,.4), inset 0 -1px 0 rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.4)}
+  button:hover{background:linear-gradient(180deg,#eac878,#c49d48)}
+  /* --- multiplayer: party roster panel --- */
+  #party{display:none}
+  body.multi #party{display:block}
+  .satrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #2e2517;font-size:13px}
+  .satrow:last-child{border-bottom:0}
+  .satrow .slot{width:30px;color:var(--accent);font-weight:600;flex:none}
+  .satrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .satrow .hp{width:52px;text-align:right;font-size:12px;color:var(--dim);flex:none}
+  .satrow .lk{font-size:15px;width:22px;text-align:center;flex:none}
+  .satrow.down .nm{color:#e07a6a}
+  .satrow .you{font-size:10px;color:#9fc2dd;border:1px solid #33505f;border-radius:4px;padding:0 4px;flex:none}
+  .party-hint{font-size:11px;color:var(--dim);margin-top:6px}
+  /* --- multiplayer: launch overlay --- */
+  #launch{position:fixed;inset:0;background:radial-gradient(ellipse at center, rgba(28,22,16,.97) 0%, rgba(10,8,5,.99) 100%);
+    z-index:50;display:flex;align-items:center;justify-content:center}
+  #launch.hidden{display:none}
+  .launchbox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:36px 40px;max-width:480px;width:92%;text-align:center;
+    position:relative;box-shadow:0 0 0 1px rgba(212,175,94,.2), 0 0 0 5px var(--panel), 0 0 0 6px rgba(212,175,94,.35), 0 8px 32px rgba(0,0,0,.6)}
+  .launchbox::before,.launchbox::after{content:"❖";position:absolute;color:rgba(212,175,94,.5);font-size:14px}
+  .launchbox::before{top:10px;left:14px}
+  .launchbox::after{top:10px;right:14px}
+  .launchbox h1{margin:0 0 4px;color:var(--accent);letter-spacing:.14em;font-variant:small-caps;font-size:32px;
+    text-shadow:0 0 18px rgba(212,175,94,.35), 0 2px 4px rgba(0,0,0,.6)}
+  .launchbox .sub{color:var(--dim);margin:0 0 20px;font-size:13px;font-style:italic}
+  .launchbox p{margin:16px 0 8px;color:var(--ink);font-size:14px;font-variant:small-caps;letter-spacing:.06em}
+  .launchbox .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .launchbox .row button{padding:10px 18px;font-size:14px}
+  .launchbox .row button.alt{background:linear-gradient(180deg,#2c2314,#221a0e);color:#cbb87f;border:1px solid #4a3d26;border-radius:4px;
+    box-shadow:inset 0 1px 0 rgba(231,226,208,.08), inset 0 -1px 0 rgba(0,0,0,.35)}
+  .launchbox .row button.alt:hover{border-color:var(--accent);color:#f0e6c8;box-shadow:inset 0 1px 0 rgba(231,226,208,.08), 0 0 9px 1px rgba(212,175,94,.35)}
+  .launchbox .row button.sel{background:linear-gradient(180deg,#e0bc68,#b8923f);color:#241a08;border:1px solid #8a6f3e}
+  .launchbox .err{color:var(--ember);font-size:12.5px;min-height:16px;margin-top:10px}
+  /* --- first-run setup wizard (v0.8.5) --- */
+  #setup{position:fixed;inset:0;background:radial-gradient(ellipse at center, rgba(28,22,16,.97) 0%, rgba(10,8,5,.99) 100%);
+    z-index:51;display:none;align-items:center;justify-content:center}
+  #setup.visible{display:flex}
+  #setup .launchbox{max-width:560px;text-align:left}
+  #setup .launchbox h1{text-align:center}
+  #setup .launchbox .sub{text-align:center}
+  #setup .wizfield{margin:10px 0}
+  #setup .wizfield label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  #setup .wizfield input{width:100%;box-sizing:border-box;padding:8px 10px;font-size:13px;font-family:inherit;
+    background:#1a140c;color:var(--ink);border:1px solid #4a3d26;border-radius:4px}
+  #setup .wizfield input:focus{outline:none;border-color:var(--accent)}
+  #setup .wizbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  #setup .wizbtns button{padding:10px 18px;font-size:14px}
+  #setup .wizbtns button.alt{background:linear-gradient(180deg,#2c2314,#221a0e);color:#cbb87f;border:1px solid #4a3d26;border-radius:4px}
+  #setup .wizbtns button.alt:hover{border-color:var(--accent);color:#f0e6c8}
+  #setup .wizbtns button.gold{background:linear-gradient(180deg,#e0bc68,#b8923f);color:#241a08;border:1px solid #8a6f3e;border-radius:4px}
+  #setup .wizbtns button.gold:disabled{opacity:.45;cursor:default}
+  #setup .wizmsg{font-size:12.5px;min-height:18px;margin-top:10px;text-align:center;color:var(--dim)}
+  #setup .wizmsg.ok{color:#9fc97a}
+  #setup .wizmsg.err{color:var(--ember)}
+  #setup .wizhints{font-size:11.5px;color:var(--dim);margin-top:14px;line-height:1.6;border-top:1px solid var(--border);padding-top:10px}
+  #setup .wizhints code{color:#cbb87f}
+  #setup .wizintro{font-size:13px;color:var(--ink);line-height:1.55;text-align:center;margin:6px 0 14px}
+  /* --- multiplayer: satellite control panel --- */
+  #satpanel{grid-area:4/1/5/4;display:none;gap:10px;align-items:center;flex-wrap:wrap}
+  body.satellite #satpanel{display:flex}
+  #imgpanel{grid-area:5/1/6/4;display:none;gap:8px;align-items:center;flex-wrap:wrap;
+    background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 12px}
+  .imgbtn{padding:6px 12px;font-size:13px;background:linear-gradient(180deg,#2c2314,#221a0e);
+    color:#cbb87f;border:1px solid #4a3d26;border-radius:4px;cursor:pointer}
+  .imgbtn:hover{border-color:var(--accent);color:#f0e6c8}
+  .imgstatus{font-size:12px;color:var(--dim);margin-left:8px}
+  /* Full-page background image (v0.4.9) */
+  #page-bg{position:fixed;inset:0;background-size:cover;background-position:center;
+    background-repeat:no-repeat;z-index:0;pointer-events:none;transition:opacity 0.4s}
+  #page-bg.dimmed{opacity:0.45}
+  body{position:relative}
+  .wrap{position:relative;z-index:1}
+  /* Portrait display (v0.4.9) */
+  .portrait-frame{display:inline-block;margin:6px 0;border:2px solid var(--border);
+    border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .portrait-frame img{display:block;max-width:200px;max-height:300px}
+  .portrait-frame.square img{max-width:150px;max-height:150px}
+  body.satellite .controls{display:none}
+  body.satellite #room{display:none}
+  #satpanel .who{color:var(--accent);font-size:14px;font-weight:600}
+  #satpanel input#satchat{flex:1;min-width:160px;background:#0e0a06;border:1px solid var(--border);border-radius:4px;color:var(--ink);padding:9px 12px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);font:inherit}
+  #satpanel input#sataction{flex:1;min-width:180px;background:#0e0a06;border:1px solid var(--accent);border-radius:4px;color:var(--ink);padding:9px 12px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);font:inherit}
+  #satpanel button.act{background:var(--accent);color:#0b0e14;font-weight:600}
+  #satpanel button{padding:9px 16px;font-size:13.5px}
+  #satpanel button.pass{background:#241d12;color:var(--ink);border:1px solid var(--border)}
+  #satpanel .shoplbl{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-left:4px}
+  #satpanel input#satshopitem{flex:1;min-width:170px;background:#0e0a06;border:1px solid var(--accent);border-radius:4px;color:var(--ink);padding:9px 12px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);font:inherit}
+  #satpanel input#satshopqty{width:54px;background:#0e0a06;border:1px solid var(--border);border-radius:4px;color:var(--ink);padding:9px 6px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);font:inherit;text-align:center}
+  #satpanel button.buy{background:#2c2314;color:#d4c08a;border:1px solid #5a4a2a}
+  #satpanel button.sell{background:#241d12;color:var(--ink);border:1px solid var(--border)}
+  @media (max-width:820px){
+    .wrap{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;height:auto;min-height:100vh}
+    #left{grid-area:auto;flex-direction:column}
+    #room{max-height:42vh;flex:none}
+    #hud{max-height:20vh;flex:none}
+    #actions{grid-area:auto;max-height:60vh}
+    #log{grid-area:auto;min-height:45vh}
+  }
+
+  /* --- procedural music controls (v0.5.1) --- */
+  #musicwrap{display:inline-flex;align-items:center;gap:8px;align-self:center}
+  #musicbtn{background:none;border:1px solid var(--border);color:var(--dim);
+    font:inherit;font-size:13px;cursor:pointer;padding:2px 10px;border-radius:3px;
+    letter-spacing:.05em;transition:color .2s,border-color .2s}
+  #musicbtn:hover{color:#f0e6c8;border-color:var(--accent)}
+  #musicbtn.on{color:var(--accent);border-color:var(--accent);
+    text-shadow:0 0 8px rgba(212,175,94,.4)}
+  #musicvol{width:70px;accent-color:var(--accent);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="page-bg"></div>
+<div class="wrap">
+  <header><h1>LUMINARIA</h1><span class="sub">the city that forgets itself</span><span id="busydot" title="the game is working"></span><span id="clock" class="sub" style="margin-left:auto"></span><span id="modebadge" class="sub"></span><span id="musicwrap" class="sub"><button id="musicbtn" type="button" title="procedural music">♪ off</button><input id="musicvol" type="range" min="0" max="100" value="50" title="music volume"></span><span class="sub">v0.8.7</span></header>
+  <div id="left">
+    <div id="room" class="panel"><h2>Room</h2><div id="roombadge" style="display:none"></div><div id="roomstatus" style="display:none"></div><div id="roombody"></div></div>
+    <div id="inv" class="panel"><h2>Inventory</h2><div id="invbody"></div></div>
+    <div id="haul" class="panel"><h2>Haul</h2><div id="haulbody"></div></div>
+    <div id="hud" class="panel"><h2>Character</h2><div id="hudbody"></div></div>
+    <div id="party" class="panel"><h2>Party</h2><div id="partybody"></div></div>
+  </div>
+  <div id="log" class="panel"></div>
+  <div id="busybadge"><span class="bdot"></span>Working&hellip;</div>
+  <div id="actions" class="panel"><h2>Actions</h2><div id="actionsbody"></div></div>
+  <div id="imgpanel" class="panel"><h2>Image Generation</h2><div id="imgbody">
+    <button id="imgbg" class="imgbtn">Generate Background</button>
+    <button id="imgnpc" class="imgbtn">Generate NPC</button>
+    <button id="imgmon" class="imgbtn">Generate Monster</button>
+    <button id="imgplayer" class="imgbtn">Generate My Portrait</button>
+    <button id="imgclear" class="imgbtn">Clear Background</button>
+    <button id="imgclearall" class="imgbtn">Clear All Images</button>
+    <div id="imgstatus" class="imgstatus"></div>
+  </div></div>
+  <div id="promptbar"><label id="promptlabel">prompt</label><input id="ans" autocomplete="off"><button id="ansbtn">answer</button></div>
+  <div class="controls"><input id="cmd" autocomplete="off" placeholder="type a command (look, talk, inv, sat, lockin, revive, transfer ...) — ↑ for history"><button id="send">Go</button></div>
+  <div id="satpanel">
+    <span class="who" id="satwho">You are Player 2</span>
+    <button id="satfight">Lock in: Fight</button>
+    <button id="satpass" class="pass">Lock in: Pass</button>
+    <input id="satchat" autocomplete="off" placeholder="say something to the party…">
+    <button id="satsend">Send</button>
+    <input id="sataction" autocomplete="off" placeholder="what do you want to DO? (search, open, interact, scan…) — you act with your OWN gear">
+    <button id="satactionsend" class="act">Act</button>
+    <span class="shoplbl">shop (your own gold)</span>
+    <input id="satshopitem" autocomplete="off" placeholder="item to buy or sell (a merchant must be in the room)">
+    <input id="satshopqty" value="1" inputmode="numeric">
+    <button id="satshopbuy" class="buy">Buy</button>
+    <button id="satshopsell" class="sell">Sell</button>
+  </div>
+</div>
+
+<!-- first-run setup wizard (v0.8.5) -->
+<div id="setup">
+  <div class="launchbox">
+    <h1>LUMINARIA</h1>
+    <p class="sub">the city that forgets itself</p>
+    <p class="wizintro">Before you enter: Luminaria is narrated by a local
+    language model — it voices the citizens and renders your deeds as prose.
+    Point it at your endpoint, or play without a narrator (the game is fully
+    playable either way; the prose simply goes quiet).</p>
+    <div class="wizfield">
+      <label for="wizurl">LLM endpoint (OpenAI-compatible)</label>
+      <input id="wizurl" type="text" placeholder="http://127.0.0.1:1234/v1" spellcheck="false">
+    </div>
+    <div class="wizfield">
+      <label for="wizmodel">Model name <span style="text-transform:none">(optional — filled from your server if found)</span></label>
+      <input id="wizmodel" type="text" placeholder="leave blank to use the server default" spellcheck="false">
+    </div>
+    <div class="wizfield">
+      <label for="wizkey">API key <span style="text-transform:none">(optional — most local servers need none)</span></label>
+      <input id="wizkey" type="text" placeholder="none" spellcheck="false">
+    </div>
+    <div class="wizbtns">
+      <button id="wiztest" class="alt">Test Connection</button>
+      <button id="wizsave" class="gold" disabled>Save &amp; Continue</button>
+      <button id="wizskip" class="alt">Play Without a Narrator</button>
+    </div>
+    <div class="wizmsg" id="wizmsg"></div>
+    <div class="wizhints">
+      Common endpoints — <code>LM Studio</code>: http://localhost:1234/v1 ·
+      <code>koboldcpp</code>: http://localhost:5001/v1 ·
+      <code>llama.cpp server</code>: http://localhost:8080/v1 ·
+      <code>Ollama</code>: http://localhost:11434/v1 ·
+      hosted APIs: your provider's base URL.
+      You can always edit <code>config.json</code> by hand later.
+    </div>
+  </div>
+</div>
+
+<!-- launch / role selection overlay -->
+<div id="launch">
+  <div class="launchbox">
+    <h1>LUMINARIA</h1>
+    <p class="sub">the city that forgets itself</p>
+    <p>How will you play?</p>
+    <div class="row" id="lmode">
+      <button data-mode="single" class="alt">Single-player</button>
+      <button data-mode="multi" class="alt">Multiplayer</button>
+    </div>
+    <div id="lmulti" style="display:none">
+      <p>Multiplayer — how many players?</p>
+      <div class="row" id="lsize">
+        <button data-size="1" class="alt">1</button>
+        <button data-size="2" class="alt">2</button>
+        <button data-size="3" class="alt">3</button>
+        <button data-size="4" class="alt">4</button>
+      </div>
+      <p>Who are you in this session?</p>
+      <div class="row" id="lrole">
+        <button data-role="P1" class="alt">Caller (P1)</button>
+        <button data-role="P2" class="alt">Player 2</button>
+        <button data-role="P3" class="alt">Player 3</button>
+        <button data-role="P4" class="alt">Player 4</button>
+      </div>
+    </div>
+    <div class="row" id="lgo" style="display:none">
+      <button id="lstart">Start</button>
+    </div>
+    <div class="err" id="lerr"></div>
+  </div>
+</div>
+
+<script>
+// ---- OpenLumara module adapter (v0.8.8) ----
+// When this page is served by the OpenLumara harness (as the luminaria
+// module's webui extension, at /ext-assets/luminaria/...), the game API
+// lives under /api/ext/luminaria/... and every response arrives wrapped
+// in the harness's {data, success} envelope. This adapter rewrites fetch
+// URLs and unwraps the envelope so the rest of the UI works identically
+// in both standalone and module mode. Served standalone (api.py at /),
+// this is a complete no-op.
+window.__LUM_EXT__ = (function(){
+  if (location.pathname.indexOf('/ext-assets/luminaria/') < 0) return null;
+  console.log('[luminaria] OpenLumara module adapter ACTIVE (page build 2026-12-14b)');
+  var API = '/api/ext/luminaria';
+  var origFetch = window.fetch.bind(window);
+  window.fetch = async function(url, opts){
+    if (typeof url === 'string' && url.indexOf('/api/') === 0) {
+      url = API + url.slice(4);
+      // the harness's auth middleware refuses every /api request without
+      // this CSRF header (its own frontend adds it via a global fetch gate;
+      // this page lives in its own tab, so the adapter adds it here)
+      opts = opts || {};
+      var h = new Headers(opts.headers || {});
+      h.set('x-openlumara', '1');
+      opts.headers = h;
+    }
+    var r = await origFetch(url, opts);
+    // module-mode diagnostics: surface refused requests in the game log so
+    // the exact failure is visible in the tab (harness 403/401/404 etc.)
+    if (r.status >= 400 && url.indexOf('/api/') === 0) {
+      var body = '';
+      try { body = (await r.clone().text()).slice(0, 200); } catch(e2) {}
+      addLine({level:'warn', text:'(module: ' + url + ' -> ' + r.status + ' ' + body + ')'});
+    }
+    var ct = (r.headers.get('content-type') || '');
+    if (ct.indexOf('application/json') < 0) return r;
+    var j; try { j = await r.clone().json(); } catch(e){ return r; }
+    if (j && typeof j === 'object' && !Array.isArray(j)
+        && Object.keys(j).length === 2 && 'data' in j && 'success' in j) {
+      var d = j.data;
+      // map the module's busy signal back to the 409 the command UI expects
+      if (url.indexOf('/command') >= 0 && d && typeof d === 'object' && d.busy)
+        return new Response('', {status: 409});
+      return new Response(JSON.stringify(d),
+        {status: r.status, headers: {'Content-Type': 'application/json'}});
+    }
+    return r;
+  };
+  return API;
+})();
+let cursor = 0, polling = null, busy = false;
+let hist = [], hidx = 0;
+let _lastSnap = null;  // last snapshot for image gen NPC/monster listing
+let _imgState = {background: null, portraits: {}, items: {}, itemSeeds: {}, backgrounds: {}};  // persistent image state (v0.4.9; v0.8.7 adds items + itemSeeds for item icons, backgrounds for room/floor-keyed backgrounds)
+const $ = s => document.querySelector(s);
+const DIR_CMD = {North:'n', South:'s', East:'e', West:'w', Up:'u', Down:'d'};
+const COMPASS = [null,'North','Up','West','rose','East',null,'South','Down'];
+// ---- multiplayer role state ----
+let MODE = 'single';            // 'single' | 'multi'
+let ROLE = 'P1';                // 'P1' (Caller) | 'P2' | 'P3' | 'P4'
+let CLIENT_ID = 'luminaria_' + Math.random().toString(36).slice(2,10);
+
+// v0.7.0: the log is backed by _logEvents so the Debug toggle can re-render it.
+// Standard view hides events tagged debug:true (plumbing); Debug shows all.
+let _logEvents = [];
+let _debugMode = false;
+function _passesDebug(e){ return _debugMode || !e.debug; }
+function buildLine(e){
+  const d = document.createElement('div');
+  if(e.level==='panel'){ d.className='panel-'+(e.kind||'x'); d.textContent=(e.title?('['+e.title+'] '):'')+e.text; }
+  else { d.className='line '+(e.level||'say'); d.textContent=e.text; }
+  // Show NPC or monster portrait if we have one cached (v0.4.9)
+  const txt = e.text || '';
+  if(_imgState && _imgState.portraits){
+    // Try NPC speaker format: "Name: text"
+    const npcMatch = txt.match(/^\s*([A-Z][A-Za-z'\s]+?):\s/);
+    if(npcMatch){
+      const speaker = npcMatch[1].trim();
+      let pUrl = _imgState.portraits['npc:'+speaker];
+      if(!pUrl){
+        const lower = speaker.toLowerCase();
+        for(const key of Object.keys(_imgState.portraits)){
+          if(key.startsWith('npc:') && key.slice(4).toLowerCase() === lower){
+            pUrl = _imgState.portraits[key]; break;
+          }
+        }
+      }
+      if(pUrl){
+        const img = document.createElement('img');
+        // Add cache-busting timestamp to force fresh load
+        img.src = pUrl + (pUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+        img.className = 'log-portrait';
+        img.style.cssText = 'float:right;width:60px;height:90px;object-fit:cover;border-radius:4px;margin-left:8px;border:1px solid var(--border)';
+        _guardPortraitImg(img);
+        d.prepend(img);
+      }
+    }
+    // Try monster in combat text: "the goblin", "the wolf", etc.
+    if(!d.querySelector('.log-portrait')){
+      const monMatch = txt.match(/\bthe\s+([a-z][a-z\s]{2,20}?)(?:\s+strikes|\s+attacks|\s+lashes|\s+falls|\s+misses)/i);
+      if(monMatch){
+        const monName = monMatch[1].trim();
+        let pUrl = _imgState.portraits['monster:'+monName];
+        if(!pUrl){
+          const lower = monName.toLowerCase();
+          for(const key of Object.keys(_imgState.portraits)){
+            if(key.startsWith('monster:') && key.slice(8).toLowerCase() === lower){
+              pUrl = _imgState.portraits[key]; break;
+            }
+          }
+        }
+        if(pUrl){
+          const img = document.createElement('img');
+          // Add cache-busting timestamp to force fresh load
+          img.src = pUrl + (pUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+          img.className = 'log-portrait';
+          img.style.cssText = 'float:right;width:60px;height:60px;object-fit:cover;border-radius:4px;margin-left:8px;border:1px solid var(--border)';
+          _guardPortraitImg(img);
+          d.prepend(img);
+        }
+      }
+    }
+  }
+  return d;
+}
+function addLine(e){
+  _logEvents.push(e);
+  if(_passesDebug(e)){
+    $('#log').appendChild(buildLine(e));
+    $('#log').scrollTop=$('#log').scrollHeight;
+  }
+}
+// Re-render the whole log from _logEvents (used when the Debug toggle flips).
+function renderLog(){
+  const log = $('#log');
+  log.innerHTML = '';
+  _logEvents.filter(_passesDebug).forEach(e => log.appendChild(buildLine(e)));
+  log.scrollTop = log.scrollHeight;
+}
+function setDebug(on){
+  _debugMode = on;
+  try { localStorage.setItem('luminaria_debug', on ? '1' : '0'); } catch(e){}
+  const b = $('#dbgbtn');
+  if(b){ b.textContent = 'Debug: ' + (on ? 'On' : 'Off');
+         b.className = 'abtn ' + (on ? 'narrate on' : 'narrate off'); }
+  renderLog();
+}
+function setBusy(b){
+  busy = b;
+  document.body.classList.toggle('busy', b);
+  $('#send').disabled = b;
+}
+function esc(t){ return (t==null?'':String(t)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function bar(label, cls, cur, max){
+  const pct = (max>0) ? Math.max(0, Math.min(100, Math.round(cur/max*100))) : 0;
+  // v0.8.7 polish: state classes drive the color/pulse. HP: warn <50%, crit
+  // <25%. Satiety: hungry <30%. Insight stays a plain gradient (no state).
+  let state = '';
+  if(cls === 'hp'){ state = pct < 25 ? ' crit' : (pct < 50 ? ' warn' : ''); }
+  else if(cls === 'sat'){ state = pct < 30 ? ' hungry' : ''; }
+  return '<div class="barrow"><label>'+label+'</label><div class="bar '+cls+state+'"><i style="width:'+pct+'%"></i></div><b>'+cur+'/'+max+'</b></div>';
+}
+function renderHud(s){
+  const el = $('#hudbody'); if(!el) return;
+  const p = s.player || {};
+  let h = '<div class="bars">';
+  h += bar('Health','hp', p.hp||0, p.max_hp||0);
+  h += bar('Fullness','sat', p.satiety||0, p.max_satiety||0);
+  if(s.insight_max!=null) h += bar('Insight','ins', (s.insight==null?0:s.insight), s.insight_max);
+  h += '</div>';
+  const st = p.stats || {};
+  h += '<div class="statline">';
+  ['STR','DEX','CON','INT','WIS','CHA'].forEach(k=>{ if(st[k]!=null) h+='<span>'+k+' <b>'+st[k]+'</b></span>'; });
+  h += '</div>';
+  // v0.8.7 polish: Gold/Virtue spans get ids + a change-detection tick. The
+  // statline re-renders every poll, so we compare against the last values and
+  // only add a tick class when a number actually CHANGED - otherwise the
+  // animation would re-fire every poll and flicker.
+  const _prev = window._statPrev || {};
+  function _tickCls(key, val){
+    if(val==null) return '';
+    const prev = _prev[key];
+    if(prev==null || prev === val) return '';
+    return val > prev ? ' tick-up' : ' tick-down';
+  }
+  _prev.gold = p.gold; _prev.virtue = p.virtue; window._statPrev = _prev;
+  h += '<div class="statline"><span>AC <b>'+(p.ac==null?'?':p.ac)+'</b></span>'
+     + '<span id="stat-gold" class="'+_tickCls('gold', p.gold).trim()+'">Gold <b>'+(p.gold==null?'?':p.gold)+'</b></span>'
+     + '<span id="stat-virtue" class="'+_tickCls('virtue', p.virtue).trim()+'">Virtue <b>'+(p.virtue==null?'?':p.virtue)+'</b></span>'
+     + '<span>'+(p.floor||'')+'</span>'+((s.room&&s.room.weather)?'<span>Sky <b>'+esc(s.room.weather)+'</b></span>':'')+'</div>';
+  const eq = p.equipped || {};
+  h += '<div class="equipped">';
+  [['weapon','Weapon'],['armor','Armor'],['shield','Shield']].forEach(pair=>{
+    h += '<div>'+pair[1]+': '+(eq[pair[0]] ? '<i>'+esc(eq[pair[0]])+'</i>' : '<span style="opacity:.5">empty</span>')+'</div>';
+  });
+  h += '</div>';
+  const fx = p.status_effects || [];
+  if(fx.length){ h += '<div class="effects">'; fx.forEach(f=>{ h+='<span class="effect">'+esc(typeof f==='string'?f:(f.name||JSON.stringify(f)))+'</span>'; }); h += '</div>'; }
+  // Quest accept/decline/abandon buttons moved to the ACTIONS panel (v0.3.28)
+  // - the HUD quest line now shows the text only.
+  if(s.quest){
+    const q = s.quest;
+    h += '<div class="questline"><b>Quest:</b> '+esc(q.title||'')+' <b>('+(q.progress||0)+'/'+(q.needed||1)+')</b>';
+    h += '<small>'+esc(q.objective||'')+' \u2014 '+esc(q.turn_in||'')+(q.gold?(' \u00b7 '+q.gold+'g'):'')+'</small></div>';
+  } else if(s.quest_pending){
+    const q = s.quest_pending;
+    h += '<div class="questline"><b>Offer:</b> '+esc(q.title||'')+' <small>from '+esc(q.giver||'')+'</small></div>';
+  }
+  el.innerHTML = h;
+}
+// ---- v0.8.7: on-demand inventory item icons ----
+// Each item type gets a painted icon the PLAYER generates on demand ("new
+// image"), cached server-side by prompt hash. The player's chosen icon lives
+// in localStorage (_imgState.items[item] = url); a re-roll appends a variant
+// suffix server-side so "new image" always produces a fresh picture. The art
+// style is a mod: it lives in data/image_gen_config.json default_prompts.
+// item_icon and is swappable without touching this code.
+function _itemIconHtml(nm){
+  const url = (_imgState.items || {})[nm];
+  if(url){
+    return '<span class="itemicon" data-itemicon="'+esc(nm)+'" title="'+esc(nm)+' - click for a new image"><img src="'+esc(url)+'" alt="'+esc(nm)+'"></span>';
+  }
+  return '<span class="itemicon" data-itemicon="'+esc(nm)+'" title="Generate an image of '+esc(nm)+'"><button type="button" title="new image">&#10022;</button></span>';
+}
+async function _generateItemIcon(nm, slot){
+  if(slot) slot.classList.add('busy');
+  const btn = slot && slot.querySelector('button');
+  if(btn) btn.textContent = '\u00b7\u00b7\u00b7';
+  try {
+    // seed = current variant count for this item, so each press re-rolls.
+    const seed = ((_imgState.itemSeeds || {})[nm] || 0);
+    const r = await fetch('/api/image/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prompt: '', type: 'item', item_name: nm, seed: seed})
+    });
+    const j = await r.json();
+    if(j.success && j.image_url){
+      _imgState.items = _imgState.items || {};
+      _imgState.items[nm] = j.image_url;
+      _imgState.itemSeeds = _imgState.itemSeeds || {};
+      _imgState.itemSeeds[nm] = seed + 1;
+      _saveImgState();
+      if(slot){
+        slot.innerHTML = '<img src="'+esc(j.image_url)+'" alt="'+esc(nm)+'">';
+        slot.title = nm + ' - click for a new image';
+        slot.classList.remove('busy');
+      }
+    } else {
+      addLine({level:'warn', text:'(Could not generate an image of '+nm+': '+(j.error||'unknown')+')'});
+      if(btn) btn.textContent = '\u2726';
+      if(slot) slot.classList.remove('busy');
+    }
+  } catch(err){
+    addLine({level:'warn', text:'(Image generation error: '+err.message+')'});
+    if(btn) btn.textContent = '\u2726';
+    if(slot) slot.classList.remove('busy');
+  }
+}
+// Click handling: clicking an item icon slot generates (empty) or re-rolls (filled).
+document.addEventListener('click', e=>{
+  const slot = e.target.closest && e.target.closest('[data-itemicon]'); if(!slot) return;
+  if(ROLE!=='P1') return;
+  const nm = slot.dataset.itemicon;
+  if(slot.classList.contains('busy')) return;
+  _generateItemIcon(nm, slot);
+});
+
+function renderInv(s){
+  const el = $('#invbody'); if(!el) return;
+  const p = s.player || {};
+  const inv = p.inventory || [];
+  const wornNames = {}; Object.keys(p.equipped||{}).forEach(k=>{ const v=p.equipped[k]; if(v) wornNames[v]=true; });
+  let h = '<div class="invhead">'+(p.inv_usage||0)+'/'+(p.inv_cap||0)+' slots</div>';
+  if(!inv.length){ h += '<div class="invempty">Your pack is empty.</div>'; }
+  inv.forEach(it=>{
+    const nm = it.name;
+    h += '<div class="invrow">' + _itemIconHtml(nm);
+    h += '<span class="nm" title="'+esc(nm)+'">'+esc(nm)+'</span>';
+    if(wornNames[nm]) h += '<span class="worn">worn</span>';
+    if(it.qty>1) h += '<span class="qty">\u00d7'+it.qty+'</span>';
+    h += '<button class="iact" data-act="use" data-item="'+esc(nm)+'">Use</button>';
+    if(wornNames[nm]) h += '<button class="iact" data-act="unequip" data-item="'+esc(nm)+'">Unequip</button>';
+    else h += '<button class="iact" data-act="equip" data-item="'+esc(nm)+'">Equip</button>';
+    h += '<button class="iact" data-act="drop" data-item="'+esc(nm)+'">Drop</button>';
+    // v0.7.18: a "Load" button moves the item into the haul (if you have a
+    // vehicle and it's reachable - i.e. not underground).
+    if(p.haul_vehicles && p.haul_vehicles.length && p.haul_accessible){
+      h += '<button class="iact" data-act="haulload" data-item="'+esc(nm)+'">Load</button>';
+    }
+    h += '</div>';
+  });
+  el.innerHTML = h;
+  _guardItemIconImgs(el);  // v0.8.7: prune dead item-icon URLs on load error
+}
+// ---- v0.7.18: the haul panel (a second storage from owned haulers) ----
+function renderHaul(s){
+  const el = $('#haulbody'); if(!el) return;
+  const p = s.player || {};
+  const veh = p.haul_vehicles || [];
+  if(!veh.length){
+    el.innerHTML = '<div class="invempty">No cart, wagon, or pack mule. Buy one at the Royal Stables.</div>';
+    return;
+  }
+  let h = '<div class="haulveh">'+esc(veh.join(', '))+'</div>';
+  h += '<div class="invhead">'+(p.haul_usage||0)+'/'+(p.haul_cap||0)+' slots</div>';
+  if(!p.haul_accessible){
+    h += '<div class="haullocked">Your vehicle is parked back at the entrance - you can\'t reach it from down here.</div>';
+    el.innerHTML = h;
+    return;
+  }
+  const haul = p.haul || [];
+  if(!haul.length){ h += '<div class="invempty">It\'s empty. Load it from your pack.</div>'; }
+  haul.forEach(it=>{
+    const nm = it.name;
+    h += '<div class="invrow">' + _itemIconHtml(nm);
+    h += '<span class="nm" title="'+esc(nm)+'">'+esc(nm)+'</span>';
+    if(it.qty>1) h += '<span class="qty">\u00d7'+it.qty+'</span>';
+    h += '<button class="iact" data-haul="unload" data-item="'+esc(nm)+'">Unload</button></div>';
+  });
+  el.innerHTML = h;
+  _guardItemIconImgs(el);  // v0.8.7: prune dead item-icon URLs on load error
+}
+// ---- multiplayer: party roster panel (C4 Caller visibility) ----
+function renderParty(s){
+  const el = $('#partybody'); if(!el) return;
+  const rows = s.party || [];
+  if(!rows.length){ el.innerHTML = '<div class="party-hint">single-player run</div>'; return; }
+  let h = '';
+  rows.forEach(r=>{
+    const lk = r.down ? '\ud83d\udc80' : (r.lockin ? '\ud83d\udd12' : '\u23f3');
+    const ltitle = r.down ? 'down' : (r.lockin ? 'locked in: '+r.lockin : 'will pass');
+    h += '<div class="satrow'+(r.down?' down':'')+'"><span class="slot">'+esc(r.slot)+'</span>'
+       + '<span class="nm">'+esc(r.name)+(r.you?' <span class="you">you</span>':'')+'</span>'
+       + '<span class="hp">'+(r.hp+'/'+r.max_hp)+'</span>'
+       + '<span class="lk" title="'+esc(ltitle)+'">'+lk+'</span></div>';
+  });
+  h += '<div class="party-hint">\ud83d\udd12 locked in \u00b7 \u23f3 will pass \u00b7 \ud83d\udc80 down (revive to bring back)</div>';
+  el.innerHTML = h;
+}
+// ---- ACTIONS panel: the unified control surface (v0.3.28) ----
+// A button lights iff its key is in the server's `actions` map; clicking it
+// fires the exact command. The obstacle button RELABELS itself: its command
+// carries the verb (jump/bash/improvise) the engine resolves for the obstacle
+// in that way, so the label is always the real action - never a hardcoded "Bash".
+function abtnHtml(key, label, acts, extra){
+  const lit = (key in acts);
+  const cls = 'abtn' + (lit ? ' lit' : '') + (extra ? ' ' + extra : '');
+  let data = 'data-key="' + key + '"';
+  if(lit) data += ' data-cmd="' + esc(acts[key]) + '"';
+  return '<button class="' + cls + '" ' + data + '>' + label + '</button>';
+}
+function renderActions(s){
+  const el = $('#actionsbody'); if(!el) return;
+  const r = s.room || {};
+  const acts = s.actions || {};
+  const atInn = (r.id === '-1_-1_1');   // the inn's guest room: sleep glows gold
+  let h = '';
+  // --- MOVE: the 3x3 compass (room.exits; door/obstacle/stairs tinted) ---
+  h += '<div class="actcluster"><div class="clabel">Move</div><div class="compass">';
+  const byDir = {};
+  (r.exits||[]).forEach(x=>{ byDir[x.dir]=x; });
+  COMPASS.forEach(cell=>{
+    if(cell===null){ h += '<span></span>'; return; }
+    if(cell==='rose'){ h += '<span class="rose">&#10022;</span>'; return; }
+    const x = byDir[cell];
+    const letter = cell==='North'?'N':cell==='South'?'S':cell==='East'?'E':cell==='West'?'W':cell==='Up'?'U':'D';
+    if(!x){ h += '<span class="ghost">'+letter+'</span>'; return; }
+    const cls = 'exit'+(x.kind==='door'?' door':x.kind==='obstacle'?' obstacle':x.kind==='stairs'?' stairs':'');
+    const note = x.state ? '<small>'+esc(x.state)+'</small>' : (x.name&&x.kind!=='exit' ? '<small>'+esc(x.name)+'</small>' : '');
+    const title = esc(cell + (x.name?('\u2014 '+x.name):'') + (x.state?(' ['+x.state+']'):''));
+    h += '<button class="'+cls+'" data-cmd="'+DIR_CMD[cell]+'" title="'+title+'">'+letter+note+'</button>';
+  });
+  h += '</div>';
+  // Non-cardinal transitions (POI enter/leave, the town gate's Out/In) are not
+  // cardinal moves, so the compass cannot draw them; they get their own row
+  // under the compass or a web player would never discover the way through.
+  if(('poi_leave' in acts) || ('poi_enter' in acts) || ('exit_out' in acts) || ('exit_in' in acts)){
+    h += '<div class="actrow" style="margin-top:6px">'
+       + abtnHtml('exit_out','Out',acts,'exit')
+       + abtnHtml('exit_in','In',acts,'exit')
+       + abtnHtml('poi_leave','Leave',acts,'exit')
+       + abtnHtml('poi_enter','Enter',acts,'exit')
+       + '</div>';
+  }
+  h += '</div>';
+  // --- WORLD ---
+  h += '<div class="actcluster"><div class="clabel">World</div><div class="actrow">'
+     + abtnHtml('look','Look',acts)
+     + abtnHtml('wait','Wait',acts)
+     + abtnHtml('sleep','Sleep',acts, 'sleep'+(atInn?' inn':''))
+     + abtnHtml('time','Time',acts)
+     + '</div></div>';
+  // --- INTERACT: search/open/disarm + the obstacle-verb button(s) ---
+  let inter = abtnHtml('search','Search',acts) + abtnHtml('open','Open',acts);
+  // Locked door -> Bash (the engine resolves 'bash <direction>'; the direction
+  // is parsed from the command for the label, like the obstacle buttons).
+  if('bash' in acts){
+    const bdir = (acts['bash'].split(' ')[1] || '');
+    inter += abtnHtml('bash', 'Bash' + (bdir ? ' ' + bdir.charAt(0).toUpperCase() : ''), acts, 'verb');
+  }
+  inter += abtnHtml('disarm','Disarm',acts);
+  ['north','south','east','west'].forEach(d=>{
+    const key = 'obstacle_'+d;
+    if(key in acts){
+      const verb = acts[key].split(' ')[0];                 // jump / bash / improvise
+      const label = verb.charAt(0).toUpperCase()+verb.slice(1)+' '+d.charAt(0).toUpperCase();
+      inter += abtnHtml(key, label, acts, 'verb');
+    }
+  });
+  h += '<div class="actcluster"><div class="clabel">Interact</div><div class="actrow">'+inter+'</div></div>';
+  // --- COMBAT / MAGIC / TRADE ---
+  h += '<div class="actcluster"><div class="clabel">Combat</div><div class="actrow">'
+     + abtnHtml('attack','Attack',acts,'attack') + '</div></div>';
+  h += '<div class="actcluster"><div class="clabel">Magic</div><div class="actrow">'
+     + abtnHtml('cast','Cast',acts) + '</div></div>';
+  h += '<div class="actcluster"><div class="clabel">Trade</div><div class="actrow">'
+     + abtnHtml('browse','Browse',acts) + abtnHtml('buy','Buy',acts) + abtnHtml('sell','Sell',acts) + '</div></div>';
+  // --- BARRACKS: hire / roster / release (lit only at an open barracks) ---
+  if('hire' in acts || 'roster' in acts || 'release_hireling' in acts){
+    h += '<div class="actcluster"><div class="clabel">Barracks</div><div class="actrow">'
+       + abtnHtml('hire','Hire',acts) + abtnHtml('roster','Roster',acts)
+       + abtnHtml('release_hireling','Release',acts) + '</div></div>';
+  }
+  // --- INN: post a hireling to wait here (lit at an inn with hirelings);
+  // recall a posted hireling (lit anywhere one is posted). v0.8.7: these were
+  // engine-only commands with no button - now they surface in the UI.
+  if('post_hireling' in acts || 'recall_hireling' in acts){
+    h += '<div class="actcluster"><div class="clabel">Inn</div><div class="actrow">'
+       + abtnHtml('post_hireling','Post',acts) + abtnHtml('recall_hireling','Recall',acts)
+       + '</div></div>';
+  }
+  // --- QUEST ---
+  h += '<div class="actcluster"><div class="clabel">Quest</div><div class="actrow">'
+     + abtnHtml('quest_report','Report',acts)
+     + abtnHtml('quest_accept','Accept',acts)
+     + abtnHtml('quest_decline','Decline',acts)
+     + abtnHtml('quest_abandon','Abandon',acts)
+     + '</div></div>';
+  // --- VIRTUE ---
+  h += '<div class="actcluster"><div class="clabel">Virtue</div><div class="actrow">'
+     + abtnHtml('confer','Confer',acts)
+     + abtnHtml('confess','Confess',acts)
+     + abtnHtml('alms','Alms',acts)
+     + '</div></div>';
+  // --- META (narrate shows its on/off state) ---
+  h += '<div class="actcluster"><div class="clabel">Meta</div><div class="actrow">'
+     + abtnHtml('save','Save',acts)
+     + abtnHtml('reset','Reset',acts)
+     + abtnHtml('narrate', s.narrate ? 'Narrate: On' : 'Narrate: Off', acts, 'narrate '+(s.narrate?'on':'off'))
+     + '<button class="abtn ' + (_debugMode ? 'narrate on' : 'narrate off') + '" id="dbgbtn" onclick="setDebug(!_debugMode)">Debug: ' + (_debugMode ? 'On' : 'Off') + '</button>'
+     + abtnHtml('roll','Roll',acts)
+     + '</div></div>';
+  el.innerHTML = h;
+}
+async function doReset(){
+  try {
+    const r = await fetch('/api/reset',{method:'POST'});
+    if(!r.ok){ addLine({level:'warn',text:'(reset failed ('+r.status+'))'}); return; }
+    const j = await r.json();
+    addLine({level:'say',text:'(game reset - a new protector wakes in the city)'});
+    if(j.snapshot) renderSnapshot(j.snapshot);
+    if(!polling) poll();
+  } catch(err){ addLine({level:'warn',text:'(could not reach the server)'}); }
+}
+function renderSnapshot(s){
+  if(!s) return;
+  _lastSnap = s;
+  const r = s.room || {};
+  const clk = $('#clock');
+  if(clk){ if(r.time_of_day){ clk.textContent=r.time_of_day; } else { clk.textContent='no daylight below'; } clk.style.display=''; }
+  // v0.8.7: the Room panel is stripped to what a player actually needs at a
+  // glance - clickable chips (big), Date, Time (phase + icon), Weather (icon),
+  // and the room description. No Details line, no companion notes, no prompt-
+  // facing material. The old #roombadge is retired; #roomstatus replaces it.
+  const rb = $('#roombadge');
+  if(rb) rb.style.display = 'none';
+  // Status strip: Date | Time phase (icon) | Weather (icon).
+  const rs = $('#roomstatus');
+  if(rs){
+    const items = [];
+    if(r.day) items.push('<span class="rs-item rs-day">Day '+esc(String(r.day))+'</span>');
+    // time_of_day reads "Day 3, Evening" - the phase is the word after the comma.
+    let phase = '';
+    if(r.time_of_day){
+      const m = String(r.time_of_day).match(/,\s*(.+)$/);
+      phase = m ? m[1].trim() : String(r.time_of_day);
+    }
+    const PHASE_ICON = {Morning:'\u2600', Day:'\u2609', Evening:'\u263D', Night:'\u263E'};
+    if(phase){
+      const ic = PHASE_ICON[phase] || '\u25CC';
+      items.push('<span class="rs-item"><span class="rs-icon">'+ic+'</span><span class="rs-phase">'+esc(phase)+'</span></span>');
+    }
+    const WEATHER_ICON = {Clear:'\u2600', Cloudy:'\u2601', Rainy:'\u2614'};
+    if(r.weather){
+      const ic = WEATHER_ICON[r.weather] || '\u2600';
+      items.push('<span class="rs-item"><span class="rs-icon">'+ic+'</span><span>'+esc(r.weather)+'</span></span>');
+    }
+    if(items.length){ rs.innerHTML = items.join(''); rs.style.display = 'flex'; }
+    else { rs.style.display = 'none'; }
+  }
+  // Clickable chips (NPCs, containers, shrines, drops, corpses, signposts)
+  // lead the panel - they're the most actionable things in the room.
+  const KEEP_HS = {npc:1, corpse:1, shrine:1, drop:1, container:1, signpost:1};
+  const hs = (r.hotspots||[]).filter(x=>KEEP_HS[x.type]);
+  let h = '';
+  if(hs.length){
+    h += '<div class="hotspots" style="margin-top:0">';
+    hs.forEach(x=>{
+      const label = x.label || (x.type + (x.name ? ' ' + x.name : (x.monster ? ' ' + x.monster : '')));
+      if(x.cmd){ h += '<button class="hot" data-cmd="'+esc(x.cmd)+'" title="'+esc(x.cmd)+'">'+esc(label)+'</button>'; }
+      else { h += '<span class="hot">'+esc(label)+'</span>'; }
+    });
+    h += '</div>';
+  }
+  // Room name + description - and nothing else.
+  h += '<strong>'+esc(r.name)+'</strong><br>'+ esc(r.description||'');
+  $('#roombody').innerHTML = h;
+  // Each browser renders ITS OWN pack: the Caller sees the Caller's (P1), a
+  // satellite sees its own (its slot) - not a party-wide roster.
+  const mine = (s.packs && s.packs[ROLE]) ? s.packs[ROLE] : s.player;
+  const isSat = ROLE!=='P1';   // a satellite shows its OWN pack, not the Caller's insight/quest
+  renderHud({player: mine,
+             insight: isSat? null : s.insight, insight_max: isSat? null : s.insight_max,
+             quest: isSat? null : s.quest, quest_pending: isSat? null : s.quest_pending});
+  renderInv({player: mine});
+  renderHaul({player: mine});
+  renderParty(s);
+  renderActions(s);
+}
+async function poll(){
+  let j;
+  try {
+    const r = await fetch('/api/events?cursor='+cursor);
+    if(!r.ok){ addLine({level:'warn',text:'[server] '+(r.status)+' - backing off'}); polling = setTimeout(poll, 2000); return; }
+    j = await r.json();
+  } catch(err) { polling = setTimeout(poll, 700); return; }
+  (j.events||[]).forEach(addLine); cursor = j.cursor;
+  if(j.snapshot) renderSnapshot(j.snapshot);
+  if(j.mode){ const mb=$('#modebadge'); if(mb) mb.textContent=(j.mode==='multi'?('multi \u00b7 party '+(j.party_size||'')):'single'); }
+  // v0.8.6.1: never steal focus while the first-run setup wizard is open.
+  // The wizard hides #launch, which used to make the "focus the command box"
+  // branch below fire every poll (~700ms) and yank focus out of the wizard's
+  // input fields after a character or two.
+  const setupOpen = $('#setup').classList.contains('visible');
+  if(j.awaiting_prompt && ROLE==='P1' && !setupOpen){ $('#promptbar').style.display='flex'; $('#promptlabel').textContent=(j.prompt||'answer').trim(); $('#ans').focus(); }
+  else { $('#promptbar').style.display='none'; if(!busy && ROLE==='P1' && $('#launch').classList.contains('hidden') && !setupOpen) $('#cmd').focus(); }
+  // Show image generation panel if enabled and Caller
+  if(j.image_gen_enabled && ROLE==='P1'){ $('#imgpanel').style.display='flex'; }
+  else { $('#imgpanel').style.display='none'; }
+  // Continuous live feed for EVERY browser: the status window + chat keep
+  // scrolling for everyone, not just whoever last acted. The server now sends
+  // a fresh snapshot on EVERY poll (busy or not) so the HP bar and panels stay
+  // live during combat; idle polls are cheap (cursor-based events).
+  if(j.busy){ setBusy(true); polling = setTimeout(poll, 350); }
+  else { setBusy(false); polling = setTimeout(poll, 700); }
+}
+async function refreshState(){
+  try { const r = await fetch('/api/state'); const j = await r.json(); renderSnapshot(j.snapshot);
+        const mb=$('#modebadge'); if(mb){ mb.textContent = (j.mode==='multi'?('multi \u00b7 party '+j.party_size):'single'); } }
+  catch(err) {}
+}
+async function send(raw){
+  if(ROLE!=='P1') return;   // C6: the command box is Caller-only
+  const typed = (raw===undefined);
+  let text = (typed ? $('#cmd').value : raw).trim(); if(!text) return;
+  if(typed){
+    $('#cmd').value='';
+    if(hist[hist.length-1]!==text){ hist.push(text); }
+    hidx = hist.length;
+  }
+  let r;
+  try {
+    r = await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+  } catch(err) { addLine({level:'warn',text:'(could not reach the server - try again)'}); return; }
+  if(r.status===409){ addLine({level:'warn',text:'(busy \u2014 wait for the current command)'}); return; }
+  setBusy(true);
+  if(!polling) poll();
+}
+async function answer(){
+  const t=$('#ans').value; $('#ans').value='';
+  try { await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})}); }
+  catch(err) { addLine({level:'warn',text:'(answer failed - try again)'}); }
+}
+// ---- multiplayer: satellite controls (thread-safe, not through the worker) ----
+async function satLockin(action){
+  let r;
+  try { r = await fetch('/api/lockin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:ROLE,action})}); }
+  catch(err) { addLine({level:'warn',text:'(lock-in failed - try again)'}); return; }
+  const j = await r.json();
+  addLine({level: j.ok?'say':'warn', text:'['+ROLE+'] '+j.message});
+  if(!polling) poll();
+}
+async function satChat(){
+  const t=$('#satchat').value; if(!t.trim()) return; $('#satchat').value='';
+  try { await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:ROLE,text:t})}); }
+  catch(err) { addLine({level:'warn',text:'(chat failed - try again)'}); }
+  if(!polling) poll();
+}
+async function satAction(){
+  const t=$('#sataction').value; if(!t.trim()) return; $('#sataction').value='';
+  try { const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:ROLE,text:t})});
+    const j=await r.json(); addLine({level:j.ok?'say':'warn',text:'['+ROLE+'] '+j.message}); }
+  catch(err) { addLine({level:'warn',text:'(action failed - try again)'}); }
+  if(!polling) poll();
+}
+// ---- multiplayer: satellite shops on its OWN pack (IMMEDIATE, not buffered) ----
+// A satellite buys/sells with its own gold into its own inventory. This does not
+// wait for the Caller's next turn - it resolves at once (thread-safe), so a
+// satellite shops freely without blocking on the Caller.
+async function satShop(action){
+  const item=$('#satshopitem').value.trim(); if(!item) return;
+  const q=Math.max(1, parseInt($('#satshopqty').value||'1',10)||1);
+  $('#satshopitem').value='';
+  try {
+    const r=await fetch('/api/trade',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({slot:ROLE,item,action,qty:q})});
+    if(!r.ok){ const j=await r.json().catch(()=>({})); addLine({level:'warn',text:'['+ROLE+'] '+(j.detail||('trade failed ('+r.status+')'))}); return; }
+    const j=await r.json();
+    addLine({level:j.success?'say':'warn',text:'['+ROLE+'] '+j.message+(j.success?(' (gold '+j.gold+')'):'')});
+  }
+  catch(err) { addLine({level:'warn',text:'(trade failed - try again)'}); }
+  if(!polling) poll();
+}
+// ---- launch / role selection ----
+let lsel = {mode:'single', size:4, role:'P1'};
+function lset(key, val, btn){
+  lsel[key] = val;
+  const parent = btn.parentElement;
+  parent.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  $('#lerr').textContent = '';
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('#lmode button'); if(b){ lset('mode', b.dataset.mode, b);
+    $('#lmulti').style.display = (b.dataset.mode==='multi')?'block':'none';
+    $('#lgo').style.display = 'flex'; return; }
+  const sz = e.target.closest && e.target.closest('#lsize button'); if(sz){ lset('size', parseInt(sz.dataset.size), sz); return; }
+  const rl = e.target.closest && e.target.closest('#lrole button'); if(rl){ lset('role', rl.dataset.role, rl); return; }
+});
+$('#lstart').onclick = async ()=>{
+  const err = $('#lerr');
+  if(lsel.mode==='multi'){
+    const idx = parseInt(lsel.role.slice(1));           // P1->1, P2->2 ...
+    if(idx > lsel.size){ err.textContent = 'Player '+idx+' needs a party of '+idx+', but you picked '+lsel.size+'. Raise the party size or pick a lower slot.'; return; }
+  }
+  err.textContent = 'starting…';
+  try {
+    const r = await fetch('/api/mode',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:lsel.mode, party_size:lsel.size})});
+    if(!r.ok){ const t=await r.text().catch(()=>''); let msg=''; try{ const j=JSON.parse(t); msg=(j&&typeof j==='object'&&j.detail)||(typeof j==='string'?j:''); }catch(e){ msg=t; } err.textContent = msg||('start failed ('+r.status+')'); return; }
+    const j = await r.json();
+    MODE = j.mode; ROLE = lsel.role;
+    if(MODE==='multi') document.body.classList.add('multi');
+    if(ROLE!=='P1'){
+      document.body.classList.add('satellite');
+      $('#satwho').textContent = 'You are Player '+parseInt(ROLE.slice(1))+' ('+ROLE+') — a satellite at the Caller\u2019s side';
+      await fetch('/api/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:ROLE,client_id:CLIENT_ID})});
+    }
+    $('#launch').classList.add('hidden');
+    renderSnapshot(j.snapshot);
+    addLine({level:'say',text:'Welcome to Luminaria — '+(MODE==='multi'?'multiplayer':'single-player')+' session.'});
+    if(ROLE==='P1'){ await send('look'); $('#cmd').focus(); }
+    else { $('#satchat').focus(); }
+    if(!polling) poll();
+  } catch(e){ err.textContent = 'could not reach the server'; }
+};
+// Compass + action buttons are re-rendered with every snapshot, so delegate
+// from document — they do not exist yet at script-parse time.
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('button[data-cmd]'); if(!b) return;
+  if(ROLE!=='P1') return;
+  _fireSfx('click');  // v0.8.7: a soft click on every action-button press.
+  const key = b.dataset.key;
+  // special: reset -> the dedicated endpoint (bypasses the CLI confirm)
+  if(key === 'reset'){
+    if(window.confirm && !window.confirm('Reset the game? All progress will be lost.')) return;
+    doReset(); return;
+  }
+  // special: alms -> prompt for the gift amount, then 'alms <n>'
+  if(key === 'alms'){
+    const n = window.prompt('How much gold do you give the beggar? (e.g. 5)','1');
+    if(n === null) return;
+    const amt = parseInt(n,10);
+    if(!amt || amt <= 0){ addLine({level:'warn',text:'(give a positive amount)'}); return; }
+    send('alms ' + amt); return;
+  }
+  // special: buy / sell -> prompt for the item (and optional qty), then fire.
+  // The engine resolves the item name and quantity; an empty prompt cancels.
+  if(key === 'buy' || key === 'sell'){
+    const verb = key;
+    const what = window.prompt((verb==='buy'?'Buy which item? (e.g. Rations, Preserved 2)':'Sell which item? (e.g. Monster Meat)'),'');
+    if(what === null) return;
+    const item = what.trim();
+    if(!item){ addLine({level:'warn',text:'(name an item to '+verb+')'}); return; }
+    send(verb + ' ' + item); return;
+  }
+  // special: abandoning the active quest (Virtue -5)
+  if(key === 'quest_abandon'){
+    if(window.confirm && !window.confirm('Abandon the quest? (Virtue -5)')) return;
+  }
+  if(b.dataset.confirm && window.confirm && !window.confirm(b.dataset.confirm)) return;
+  send(b.dataset.cmd);
+});
+// 2b: inventory action buttons -> engine commands (drop confirms; others fire)
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('button.iact[data-act]'); if(!b) return;
+  if(ROLE!=='P1') return;
+  const act = b.dataset.act, item = b.dataset.item;
+  if(act==='drop' && window.confirm && !window.confirm('Drop ' + item + ' for good?')) return;
+  // v0.7.18: 'haulload' moves an item from the pack into the haul compartment.
+  if(act==='haulload'){ send('load ' + item); return; }
+  send(act + ' ' + item);
+});
+// 2c: haul panel buttons -> unload (haul -> pack) via the haul command.
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('button[data-haul]'); if(!b) return;
+  if(ROLE!=='P1') return;
+  const act = b.dataset.haul, item = b.dataset.item;
+  if(act==='unload'){ send('unload ' + item); }
+});
+window.addEventListener('focus',()=>{ if(!polling) refreshState(); });
+$('#send').onclick=()=>send();
+$('#cmd').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ send(); return; }
+  if(e.key==='ArrowUp'){ if(hidx>0){ hidx--; $('#cmd').value=hist[hidx]||''; e.preventDefault(); } }
+  else if(e.key==='ArrowDown'){ if(hidx<hist.length-1){ hidx++; $('#cmd').value=hist[hidx]; } else { hidx=hist.length; $('#cmd').value=''; } e.preventDefault(); }
+});
+$('#ansbtn').onclick=answer;
+$('#ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer();});
+$('#satfight').onclick=()=>satLockin('fight');
+$('#satpass').onclick=()=>satLockin('pass');
+$('#satsend').onclick=satChat;
+$('#satchat').addEventListener('keydown',e=>{if(e.key==='Enter')satChat();});
+$('#satactionsend').onclick=satAction;
+$('#sataction').addEventListener('keydown',e=>{if(e.key==='Enter')satAction();});
+$('#satshopbuy').onclick=()=>satShop('buy');
+$('#satshopsell').onclick=()=>satShop('sell');
+$('#satshopitem').addEventListener('keydown',e=>{if(e.key==='Enter')satShop('buy');});
+$('#satshopqty').addEventListener('keydown',e=>{if(e.key==='Enter')satShop('buy');});
+// ---- first-run setup wizard (v0.8.5) ----
+let wizTested = false;
+function wizMsg(text, cls){ const m = $('#wizmsg'); m.textContent = text || ''; m.className = 'wizmsg' + (cls ? ' ' + cls : ''); }
+$('#wiztest').onclick = async ()=>{
+  const url = $('#wizurl').value.trim();
+  if(!url){ wizMsg('Enter an endpoint URL first.', 'err'); return; }
+  wizMsg('Testing…');
+  try {
+    const r = await fetch('/api/setup/test',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({api_url:url, model:$('#wizmodel').value.trim(), api_key:$('#wizkey').value.trim()||'none'})});
+    const j = await r.json();
+    if(j.ok){
+      wizTested = true;
+      $('#wizsave').disabled = false;
+      if(j.models && j.models.length){
+        if(!$('#wizmodel').value.trim()) $('#wizmodel').value = j.models[0];
+        wizMsg('Connected. ' + j.models.length + ' model(s) found' + (j.models.length>1 ? ' — first one filled in; edit if you want another.' : '.'), 'ok');
+      } else {
+        wizMsg('Connected.', 'ok');
+      }
+    } else {
+      wizTested = false;
+      $('#wizsave').disabled = true;
+      wizMsg(j.error || 'Could not reach the endpoint.', 'err');
+    }
+  } catch(e){
+    wizTested = false;
+    $('#wizsave').disabled = true;
+    wizMsg('Test failed: ' + e, 'err');
+  }
+};
+async function wizFinish(payload){
+  try {
+    const r = await fetch('/api/setup/save',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)});
+    if(!r.ok){ const j = await r.json().catch(()=>({})); wizMsg(j.detail || ('save failed ('+r.status+')'), 'err'); return; }
+    $('#setup').classList.remove('visible');
+    $('#launch').classList.remove('hidden');
+  } catch(e){ wizMsg('Save failed: ' + e, 'err'); }
+}
+$('#wizsave').onclick = ()=>{
+  wizFinish({api_url:$('#wizurl').value.trim(), model:$('#wizmodel').value.trim(),
+             api_key:$('#wizkey').value.trim()||'none', narrate:true});
+};
+$('#wizskip').onclick = ()=>{
+  wizFinish({api_url:'', model:'', api_key:'none', narrate:false});
+};
+
+(async()=>{
+  // Default the single-player selection so "Start" works immediately.
+  lsel.mode='single';
+  document.querySelector('#lmode button[data-mode="single"]').classList.add('sel');
+  $('#lgo').style.display='flex';
+  // v0.8.5: first-run check. If the LLM is not configured and the wizard has
+  // never been completed, show the setup overlay instead of the launch screen.
+  // Any failure here falls through to the normal launch (never block the game).
+  try {
+    const r = await fetch('/api/setup/status');
+    if(r.ok){
+      const j = await r.json();
+      if(j.needs_setup){
+        $('#launch').classList.add('hidden');
+        $('#setup').classList.add('visible');
+      }
+    }
+  } catch(e){ /* server unreachable or endpoint missing - launch as normal */ }
+  // Start the continuous live feed for THIS browser. Every browser polls, so
+  // the scrolling log stays live for everyone - the Caller's actions and the
+  // other players' chat no longer wait for a browser to act or regain focus.
+  poll();
+})();
+
+// ---- Image generation (v0.4.9, optional) ----
+// Persistent state: backgrounds and portraits survive page reloads via localStorage.
+// NPC portraits persist until a full reset. Player portrait persists until reset.
+
+
+function _loadImgState(){
+  try { const s = localStorage.getItem('lum_img'); if(s) _imgState = JSON.parse(s); } catch(e){}
+}
+function _saveImgState(){
+  try { localStorage.setItem('lum_img', JSON.stringify(_imgState)); } catch(e){}
+}
+// v0.8.6.2: dead-URL pruning. Cached image URLs (localStorage) can point at
+// files the server no longer has (fresh install, cleared cache, server moved).
+// Without this, every re-render re-requests the dead URL forever - the
+// 404 retry loop. When an image fails to load, forget it everywhere so the
+// browser stops asking.
+function _pruneDeadImg(url){
+  if(!url) return;
+  let changed = false;
+  if(_imgState.background === url){ _imgState.background = null; changed = true; }
+  for(const k of Object.keys(_imgState.portraits || {})){
+    if(_imgState.portraits[k] === url){ delete _imgState.portraits[k]; changed = true; }
+  }
+  // v0.8.7: item icons live in the same dead-URL blast radius.
+  for(const k of Object.keys(_imgState.items || {})){
+    if(_imgState.items[k] === url){ delete _imgState.items[k]; changed = true; }
+  }
+  // v0.8.7: room/floor-keyed backgrounds too.
+  for(const k of Object.keys(_imgState.backgrounds || {})){
+    if(_imgState.backgrounds[k] === url){ delete _imgState.backgrounds[k]; changed = true; }
+  }
+  if(changed) _saveImgState();
+}
+// Attach to any dynamically-created portrait img: on load error, prune the
+// dead URL and remove the element.
+function _guardPortraitImg(img){
+  img.addEventListener('error', ()=>{
+    const src = img.getAttribute('src') || '';
+    const base = src.split('?')[0];
+    // Prune by base path (the stored URL may carry a cache-buster). v0.8.7:
+    // scan item icons and room/floor backgrounds too - previously a dead item
+    // or background URL was never pruned because this loop only checked the
+    // background slot and portraits, so the broken image lingered.
+    const candidates = [
+      _imgState.background,
+      ...Object.values(_imgState.portraits || {}),
+      ...Object.values(_imgState.items || {}),
+      ...Object.values(_imgState.backgrounds || {})
+    ];
+    for(const u of candidates){
+      if(u && u.split('?')[0] === base){ _pruneDeadImg(u); }
+    }
+    img.remove();
+  });
+}
+// v0.8.7: attach the dead-image guard to every item-icon <img> inside a
+// container (inventory / haul panels render icons as HTML strings, so they
+// need the guard attached after insertion, unlike portraits which are built
+// as DOM elements).
+function _guardItemIconImgs(container){
+  if(!container) return;
+  container.querySelectorAll('.itemicon img').forEach(img => _guardPortraitImg(img));
+}
+_loadImgState();
+// v0.8.8 (OpenLumara module): image URLs cached from standalone mode
+// (/images/...) do not resolve inside the harness - remap them to the
+// module's image asset mount.
+if (window.__LUM_EXT__) {
+  (function(){
+    var remap = function(u){ return (typeof u === 'string' && u.indexOf('/images/') === 0)
+      ? '/ext-assets/luminaria/images/' + u.slice(8) : u; };
+    if (_imgState.background) _imgState.background = remap(_imgState.background);
+    for (var k in _imgState.portraits) _imgState.portraits[k] = remap(_imgState.portraits[k]);
+    for (var k2 in _imgState.items) _imgState.items[k2] = remap(_imgState.items[k2]);
+    for (var k3 in _imgState.backgrounds) _imgState.backgrounds[k3] = remap(_imgState.backgrounds[k3]);
+    _saveImgState();
+  })();
+}
+
+// v0.7.0: restore the Debug-mode preference (default OFF = Standard view).
+try { _debugMode = localStorage.getItem('luminaria_debug') === '1'; } catch(e){}
+
+function _applyBackground(url){
+  _imgState.background = url;
+  _saveImgState();
+  const bg = $('#page-bg');
+  if(bg){
+    bg.style.backgroundImage = url ? 'url('+url+')' : 'none';
+    bg.classList.toggle('dimmed', !!url);
+  }
+}
+function _restoreBackground(){
+  if(_imgState.background){
+    const bg = $('#page-bg');
+    if(bg){
+      bg.style.backgroundImage = 'url('+_imgState.background+')';
+      bg.classList.add('dimmed');
+      // v0.8.6.2: CSS background-image does not fire an error event, so probe
+      // the URL once; a dead background would otherwise be re-applied (and
+      // re-requested) on every snapshot render.
+      const probe = new Image();
+      probe.onerror = ()=>{ _pruneDeadImg(_imgState.background); bg.style.backgroundImage = 'none'; bg.classList.remove('dimmed'); };
+      probe.src = _imgState.background;
+    }
+  }
+}
+
+
+
+async function generateImage(type, prompt, npcName, monsterName, roomContext, bgKey){
+  const statusEl = $('#imgstatus');
+  statusEl.textContent = 'Generating ' + type + '... (this may take a moment)';
+  // Disable buttons during generation
+  document.querySelectorAll('.imgbtn').forEach(b => b.disabled = true);
+  try {
+    const r = await fetch('/api/image/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prompt: prompt||'', type, npc_name: npcName||'', monster_name: monsterName||'', room_context: roomContext||'', bg_key: bgKey||''})
+    });
+    const j = await r.json();
+    if(j.success && j.image_url){
+      statusEl.textContent = 'Done!';
+      if(type === 'background'){
+        _applyBackground(j.image_url);
+        // Remember this background under its room/floor key so revisits
+        // auto-apply it (v0.8.7). Stored client-side too, as a fast path.
+        if(bgKey){
+          _imgState.backgrounds = _imgState.backgrounds || {};
+          _imgState.backgrounds[bgKey] = j.image_url;
+          _saveImgState();
+        }
+        addLine({level:'say', text: j.cached
+          ? '(Background restored for this place.)'
+          : '(Background image generated and applied to the room.)'});
+      } else if(type === 'npc'){
+        _imgState.portraits['npc:'+npcName] = j.image_url;
+        _saveImgState();
+        // Show the portrait immediately in the chat
+        const d = document.createElement('div');
+        d.className = 'line say';
+        d.innerHTML = '<div class="portrait-frame square" style="display:inline-block;margin:4px 0"><img src="'+j.image_url+'" alt="'+npcName+'"></div><br>(Portrait of '+npcName+' generated. It will appear when they speak.)';
+        $('#log').appendChild(d); $('#log').scrollTop=$('#log').scrollHeight;
+      } else if(type === 'monster'){
+        _imgState.portraits['monster:'+monsterName] = j.image_url;
+        _saveImgState();
+        // Show the portrait immediately in the chat
+        const d = document.createElement('div');
+        d.className = 'line say';
+        d.innerHTML = '<div class="portrait-frame square" style="display:inline-block;margin:4px 0"><img src="'+j.image_url+'" alt="'+monsterName+'"></div><br>(Portrait of '+monsterName+' generated. It will appear in combat.)';
+        $('#log').appendChild(d); $('#log').scrollTop=$('#log').scrollHeight;
+      } else if(type === 'player'){
+        _imgState.portraits['player'] = j.image_url;
+        _saveImgState();
+        // Show the portrait immediately in the chat
+        const d = document.createElement('div');
+        d.className = 'line say';
+        d.innerHTML = '<div class="portrait-frame square" style="display:inline-block;margin:4px 0"><img src="'+j.image_url+'" alt="Your portrait"></div><br>(Your portrait has been generated. It appears in your Character panel.)';
+        $('#log').appendChild(d); $('#log').scrollTop=$('#log').scrollHeight;
+        // Also update the HUD immediately
+        _updateHudPortrait();
+      }
+    } else {
+      statusEl.textContent = 'Error: ' + (j.error || 'unknown');
+      addLine({level:'warn', text:'(Image generation failed: '+(j.error||'unknown')+')'});
+    }
+  } catch(err){
+    statusEl.textContent = 'Error: ' + err.message;
+    addLine({level:'warn', text:'(Image generation error: '+err.message+')'});
+  } finally {
+    document.querySelectorAll('.imgbtn').forEach(b => b.disabled = false);
+    setTimeout(() => { statusEl.textContent = ''; }, 3000);
+  }
+}
+
+function clearBackground(){
+  // v0.8.7 fix: clearing now FORGETS the background for the current place
+  // (client cache + server index), not just hides it. Previously the image
+  // stayed cached and auto-apply restored it on the next room entry, so
+  // "clear" never stuck. The player can generate a fresh one any time.
+  const key = _bgKeyFor(_lastSnap);
+  if(key) _forgetBackground(key);
+  _applyBackground(null);  // sets _imgState.background = null and hides the bg div
+  addLine({level:'say', text:'(Background cleared for this place. Generate again to make a new one.)'});
+}
+
+// Wire up image generation buttons — use event delegation so it works
+// regardless of when ROLE is set (buttons exist in DOM from the start).
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.imgbtn');
+  if(!b) return;
+  if(ROLE !== 'P1') return;  // Caller only
+  const id = b.id;
+  if(id === 'imgbg'){
+    // Get room context for better background generation
+    const snap = _lastSnap;
+    let roomContext = '';
+    let bgKey = '';
+    if(snap && snap.room){
+      roomContext = snap.room.name || '';
+      if(snap.room.description) roomContext += '. ' + snap.room.description;
+      // v0.8.7: key backgrounds by room (town/overworld) or by depth
+      // (dungeon floors - one image per level is enough; the web viewport
+      // blocks most of the frame anyway). Dungeon = z < 0.
+      const rid = snap.room.id || '';
+      const zPart = rid.split('_').pop();
+      const z = parseInt(zPart, 10);
+      if(!isNaN(z) && z < 0){
+        bgKey = 'floor:' + z;
+      } else if(rid){
+        bgKey = 'room:' + rid;
+      }
+    }
+    // v0.8.7 fix: regenerating replaces the background for this place. Forget
+    // the old cached entry first so the new image isn't undone by auto-apply
+    // on the next snapshot (and the old file doesn't linger on the server).
+    if(bgKey) _forgetBackground(bgKey);
+    generateImage('background', '', '', '', roomContext, bgKey);
+  } else if(id === 'imgnpc'){
+    // List NPCs in the current room if possible
+    const snap = _lastSnap;
+    let npcNames = [];
+    if(snap && snap.room && snap.room.hotspots){
+      npcNames = snap.room.hotspots.filter(h => h.type === 'npc').map(n => n.name);
+    }
+    let name = '';
+    if(npcNames.length){
+      // Show numbered list for easy selection
+      const listStr = npcNames.map((n,i) => (i+1)+'. '+n).join('\n');
+      const choice = window.prompt('Which NPC? Enter number or type name:\n' + listStr);
+      if(choice){
+        const idx = parseInt(choice.trim());
+        name = (idx >= 1 && idx <= npcNames.length) ? npcNames[idx-1] : choice.trim();
+      }
+    } else {
+      name = window.prompt('Which NPC to generate a portrait for?');
+    }
+    if(name && name.trim()) generateImage('npc', '', name.trim(), '');
+  } else if(id === 'imgmon'){
+    const snap = _lastSnap;
+    let monNames = [];
+    if(snap && snap.room && snap.room.hotspots){
+      monNames = snap.room.hotspots.filter(h => h.type === 'monster' || h.monster).map(m => m.monster || m.name);
+    }
+    let name = '';
+    if(monNames.length){
+      // Show numbered list for easy selection
+      const listStr = monNames.map((n,i) => (i+1)+'. '+n).join('\n');
+      const choice = window.prompt('Which monster? Enter number or type name:\n' + listStr);
+      if(choice){
+        const idx = parseInt(choice.trim());
+        name = (idx >= 1 && idx <= monNames.length) ? monNames[idx-1] : choice.trim();
+      }
+    } else {
+      name = window.prompt('Which monster to generate a portrait for?');
+    }
+    if(name && name.trim()) generateImage('monster', '', '', name.trim());
+  } else if(id === 'imgplayer'){
+    const desc = window.prompt('Describe your character (appearance, clothing, hair, etc.):', '');
+    if(desc && desc.trim()) generateImage('player', desc.trim(), '', '');
+  } else if(id === 'imgclear'){
+    clearBackground();
+  } else if(id === 'imgclearall'){
+    if(confirm('Clear ALL cached images? This will remove all portraits and backgrounds.')){
+      fetch('/api/image/clear', {method: 'POST'})
+        .then(r => r.json())
+        .then(j => {
+          if(j.success){
+            _imgState.portraits = {};
+            _imgState.background = null;
+            _imgState.backgrounds = {};  // v0.8.7: wipe the room/floor bg cache too
+            _lastBgKey = null;           // so auto-apply re-evaluates from scratch
+            _saveImgState();
+            _applyBackground(null);
+            addLine({level:'say', text:'(All images cleared from cache.)'});
+          } else {
+            addLine({level:'warn', text:'(Failed to clear images: ' + (j.error || 'unknown error') + ')'});
+          }
+        })
+        .catch(e => addLine({level:'warn', text:'(Error clearing images: ' + e.message + ')'}));
+    }
+  }
+});
+
+function _updateHudPortrait(){
+  const hud = $('#hudbody');
+  if(!hud) return;
+  // Remove any existing portrait frame
+  const existing = hud.querySelector('.portrait-frame');
+  if(existing) existing.remove();
+  // Add player portrait if available
+  if(_imgState.portraits['player']){
+    const frame = document.createElement('div');
+    frame.className = 'portrait-frame square';
+    frame.style.cssText = 'display:inline-block;margin:0 0 8px 0;text-align:center';
+    frame.innerHTML = '<img src="'+_imgState.portraits['player']+'" alt="Your portrait" style="max-width:120px;max-height:120px">';
+    _guardPortraitImg(frame.querySelector('img'));
+    hud.prepend(frame);
+  }
+}
+
+// Restore background on page load / after snapshot renders
+const _origRenderSnapshot = renderSnapshot;
+let _lastBgKey = null;  // v0.8.7: track the current room/floor background key
+// v0.8.7: SFX event detection. Compare the previous snapshot to the new one
+// and fire a sound when a meaningful number changes. Rides the existing poll;
+// no engine changes. Gated by LumSfx (respects the user's sound preference).
+let _lastSfxSnap = null;
+function _fireSfx(name){ if(window.LumSfx && LumSfx.play) LumSfx.play(name); }
+function _detectSfxEvents(s){
+  const prev = _lastSfxSnap;
+  _lastSfxSnap = s;
+  if(!prev || !s || !s.player) return;
+  const pp = prev.player || {}, cp = s.player || {};
+  // Damage taken: HP dropped.
+  if(pp.hp!=null && cp.hp!=null && cp.hp < pp.hp) _fireSfx('hit');
+  // Gold gained: pickup chime.
+  if(pp.gold!=null && cp.gold!=null && cp.gold > pp.gold) _fireSfx('pickup');
+  // Virtue rose: magic shimmer (a good deed).
+  if(pp.virtue!=null && cp.virtue!=null && cp.virtue > pp.virtue) _fireSfx('magic');
+}
+renderSnapshot = function(s){
+  _origRenderSnapshot(s);
+  _detectSfxEvents(s);
+  // v0.8.7: auto-apply a cached background when the room/floor changes.
+  // Dungeon floors key by depth (one image per level); town/overworld rooms
+  // key by room id. If the new place has a cached background, restore it
+  // instantly - no generation, no button press. This is what makes the
+  // background "stick" across the dungeon crawl.
+  _autoApplyBackground(s);
+  _restoreBackground();
+  _updateHudPortrait();
+};
+// v0.8.7: compute the background key for the current snapshot's room/floor.
+function _bgKeyFor(s){
+  if(!s || !s.room) return null;
+  const rid = s.room.id || '';
+  if(!rid) return null;
+  const zPart = rid.split('_').pop();
+  const z = parseInt(zPart, 10);
+  if(!isNaN(z) && z < 0) return 'floor:' + z;   // dungeon: one bg per level
+  return 'room:' + rid;                          // town/overworld: one bg per room
+}
+// v0.8.7 fix: forget a background key entirely - client cache AND server
+// index/file. Without this, regenerating or clearing a background is undone
+// the next time the player enters the room, because _autoApplyBackground
+// restores the stale cached entry. Call this whenever the player explicitly
+// replaces or removes a background for the current place.
+function _forgetBackground(key){
+  if(!key) return;
+  _imgState.backgrounds = _imgState.backgrounds || {};
+  delete _imgState.backgrounds[key];
+  _saveImgState();
+  // Tell the server to drop its cached copy for this key (best-effort; the
+  // client cache is the fast path, the server index is the durable one).
+  try {
+    fetch('/api/image/clear_bg', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({bg_key: key})
+    });
+  } catch (e) {}
+}
+function _autoApplyBackground(s){
+  const key = _bgKeyFor(s);
+  if(!key || key === _lastBgKey) return;        // same place: leave it alone
+  _lastBgKey = key;
+  const cached = (_imgState.backgrounds || {})[key];
+  if(cached){
+    _applyBackground(cached);
+  } else {
+    // No art for this place: clear the background so a stale image from the
+    // previous room doesn't linger (the player can press the button to make one).
+    _applyBackground(null);
+  }
+}
+</script>
+<script>
+// music.js + sfx.js live in static/. Standalone serves them at /static/; the
+// OpenLumara module serves the same dir at /ext-assets/luminaria/static/. Pick
+// the right prefix, then inject - a plain <script src> can't be mode-aware.
+(function(){
+  var prefix = (location.pathname.indexOf('/ext-assets/luminaria/') >= 0)
+    ? '/ext-assets/luminaria/static/' : '/static/';
+  ['music.js','sfx.js'].forEach(function(f){
+    var s = document.createElement('script');
+    s.src = prefix + f + '?v=0.8.7';
+    document.head.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+ "Mysterious Archway": {
+  "flavor": "A freestanding archway of pale, unmarked stone spans nothing at all. On its lintel, engraved in handwriting you recognise with a cold shock as your own, is a single word: HOME.",
+  "verbs": "try 'enter'",
+  "search": "The engraving is fresh-cut, though the stone is ancient. The word is unmistakably HOME, in your own hand."
+ },
+ "Magic Circle": {
+  "flavor": "A circle of inlaid metal traces a slightly-too-perfect geometry across the floor. Something rests within it, and the air hums faintly.",
+  "verbs": "try 'search'",
+  "search": "The circle's geometry is exact to a fault. Whatever it contained, the metal is still warm."
+ },
+ "Holy Altar": {
+  "flavor": "A plain stone altar stands here, worn smooth at the kneeling edge. The air above it feels very still, and very clean.",
+  "verbs": "try 'meditate'",
+  "search": "Kneel-worn grooves, candle wax in many colors, and no blood. This altar has been used, not defiled."
+ },
+ "Fountain": {
+  "flavor": "A fountain occupies the room's center, its basin fed by a thin, patient trickle from the wall. The water here is not necessarily water.",
+  "verbs": "try 'search' or 'drink'",
+  "search": "You study the fountain's basin and the way the light sits in it."
+ },
+ "Pool": {
+  "flavor": "A wide pool lies sunk into the floor, its surface flat and unrippled, as if the room were holding very still around it.",
+  "verbs": "try 'search' or 'wade'",
+  "search": "You crouch at the pool's edge and look into it, carefully."
+ },
+ "Abandoned Campsite": {
+  "flavor": "Someone camped here a while ago: a cold hearth-ring, bedroll dents in the dust, and the sense that they left in a hurry and did not come back.",
+  "verbs": "try 'search'",
+  "search": "Ash, pack-marks, and crumbs. Whoever they were, they were not eternal."
+ },
+ "Dead Body": {
+  "flavor": "A corpse lies here in an attitude of exhaustion rather than violence. You turn it toward the light and the blood drains from your face: it is your own face.",
+  "verbs": "try 'search' (or loot it, if you can bear to)",
+  "search": "The body is yours, from some past life you cannot remember. It is armed and provisioned like someone who expected to come back."
+ },
+ "memory_stone_lore": {
+  "name": "The Shattered Memory",
+  "description": "Long ago, the gods crafted an artifact to hold the world's memory - every event, every name, every lesson. The Memory Stone. But it was stolen and shattered, and the fragments sank beneath the earth, opening great rifts. The underworld filled those spaces, and now guards its new prize. The Protector - you, from above even the gods - must collect the fragments and restore what was lost.",
+  "category": "lore",
+  "virtue_reward": 0,
+  "gold_reward": 0
+ },
+ "rift_lore": {
+  "name": "The Great Rifts",
+  "description": "When the Memory Stone shattered, the earth itself cracked open. Beneath every town, a rift opened to the underworld. The Council built walls and gates around the entrances, but the rifts run deep, and the underworld is patient. The fragments lie on the eighth level of each dungeon, guarded by things that have no business seeing sunlight.",
+  "category": "lore",
+  "virtue_reward": 0,
+  "gold_reward": 0
+ },
+ "Hall of Mirrors": {
+  "flavor": "A long gallery lined with mirrors on both walls, every surface clean, every frame unadorned. Your reflection is there - a half-step behind, the way a shadow is behind at dusk.",
+  "verbs": "try 'search'",
+  "search": "You search the gallery, mirror to mirror. Most show only you. One shows you a room you have never seen, with a door that is not here. Another shows your reflection turning its head a moment before you do. At the gallery's end you find a small silver hand mirror lying face-down on the floor - and beneath it, scratched into the stone, a single word: LOOK.",
+  "search_loot": "Silver Hand Mirror"
+ },
+ "Drowned Library": {
+  "flavor": "Shelves line the room from floor to ceiling, most of the books ruined by generations of seepage. The pages have fused into bricks of  pulp; the air smells of paper and old water.",
+  "verbs": "try 'search'",
+  "search": "You work through the ruined stacks, page by fused page. Most of what you find crumbles at a touch. But once - only once - you pull a volume from a shelf that was sealed by a fallen beam, and it is dry. The spell on its first page is intact, as if the water never learned of it.",
+  "search_spell_chance": 20
+ },
+ "Old Well": {
+  "flavor": "A stone well stands in the room's center, its rim worn smooth by hands that have been dust for a long time. Something glints far down, or the dark is simply deep.",
+  "verbs": "try 'search' or 'drink'",
+  "search": "You lean over the rim and study the descent. The stones are slippery with age, and the air rising from the shaft is cold and wet and moves - slowly, patiently - as if the well were breathing.",
+  "drink_results": [
+   "water",
+   "foul",
+   "bottomless"
+  ]
+ },
+ "Storage Room": {
+  "flavor": "Shelves and stacked crates line the walls, labeled in a careful hand that stopped mid-word. Whatever was stored here was meant to be found again. Someone meant to come back.",
+  "verbs": "try 'search'",
+  "search": "You search the crates and shelves. Most hold the ordinary debris of provisioning - rope ends, empty flasks, a ledger of deliveries never made. But the shelves were stocked with care, and care leaves things behind.",
+  "search_loot": "storage"
+ },
+ "Nursery": {
+  "flavor": "A small room, a small bed, a mobile of bones and cloth turning very slowly in air that does not move. Nothing here is dusty. Nothing here has been touched in a very long time, and nothing here is warm.",
+  "verbs": "try 'search'",
+  "search": "You search the nursery with the particular gentleness the room demands. Beneath the small bed you find a single shoe, left, and a wooden figure with its face sanded smooth. The mobile turns a little faster as you straighten up. You do not watch it stop."
+ }
+}

@@ -9,6 +9,13 @@ To make imports easy via the OpenLumara UI, this repository is organized as foll
 
 ## ⚙️ Available Modules
 
+### Luminaria SUD Module
+A deterministic dungeon crawler with LLM narration. The engine is the
+referee (every die roll, every outcome — auditable, never hallucinated);
+a local LLM is the storyteller (narration + translating your free-form
+words into mechanics). Procedurally-generated hirelings, 44 quests, an
+8-level dungeon, and direct integration with the Stable Diffusion module.
+
 ### Stable Diffusion Module
 Allows OpenLumara to generate stunning, high-quality images directly from text prompts.
 - **Text-to-Image Generation**: Convert imaginative prompts into visual art.
