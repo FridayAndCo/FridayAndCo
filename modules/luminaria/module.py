@@ -63,7 +63,7 @@ MODULE_VERSION = "0.1.0"
 # The game's modules, in dependency order. The game code does flat imports
 # (import engine as E, import tools as T, ...), so each one must be
 # registered in sys.modules under its canonical name before the next loads.
-_GAME_MODULES = ("io_layer", "ui", "llm", "tools", "engine", "image_gen", "luminaria")
+_GAME_MODULES = ("io_layer", "ui", "llm", "tools", "engine", "image_gen", "minimap", "luminaria")
 
 
 class LuminariaModule(core.module.Module):
