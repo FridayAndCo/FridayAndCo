@@ -92,9 +92,19 @@ storyteller is a language model that can't cheat.
 
 ## 🛠 Installing
 
-1. Copy this `luminaria/` folder into your OpenLumara `user_modules/` directory.
-2. Enable it in your OpenLumara config (`user_modules.enabled`).
-3. Restart OpenLumara.
+**The easy way:** in OpenLumara, open **Your Modules** and paste this repo's
+address into the bar at the top:
+
+```
+https://github.com/FridayAndCo/FridayAndCo/tree/master/modules/luminaria
+```
+
+Then flip the module's **toggle in the settings** under **Your Modules** to
+enable it. That's it — no config file to edit, nothing to copy by hand.
+
+**The manual way** also works: copy this `luminaria/` folder into your
+OpenLumara `user_modules/` directory, enable it (`user_modules.enabled` in the
+config, or the same settings toggle), and restart OpenLumara.
 
 The module is **self-contained** — the game ships inside it. Nothing to clone,
 nothing to install separately.
