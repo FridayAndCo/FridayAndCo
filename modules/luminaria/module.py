@@ -577,6 +577,24 @@ class LuminariaModule(core.module.Module):
                 if (h.get("name") or "").lower().strip() == target:
                     role = h.get("role", "")
                     return h.get("appearance", ""), (role or "")
+        # v0.8.19: procedural peasants live in world.town_rooms[*]._npc_keys
+        # as dicts - nowhere in npcs.json, providers, or hirelings.
+        if world is not None:
+            for _rid, _room in (getattr(world, "town_rooms", None) or {}).items():
+                for _npc in (_room.get("_npc_keys") or {}).values():
+                    if isinstance(_npc, dict):
+                        npc_nm = (_npc.get("name") or "").lower().strip()
+                    else:
+                        npc_nm = (getattr(_npc, "name", "") or "").lower().strip()
+                    if npc_nm == target:
+                        if isinstance(_npc, dict):
+                            desc = _npc.get("description", "") or ""
+                            traits = _npc.get("traits", None) or []
+                        else:
+                            desc = getattr(_npc, "description", "") or ""
+                            traits = getattr(_npc, "traits", None) or []
+                        traits_str = ", ".join(traits) if isinstance(traits, (list, tuple)) else str(traits)
+                        return desc, traits_str
         return "", ""
 
     def _build_image_prompt(self, body):
