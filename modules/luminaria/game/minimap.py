@@ -21,13 +21,16 @@ Design contract
      all (discovery flags live in the engine and are never consulted).
   4. The window is radius-capped, so the payload physically cannot contain
      cells beyond RADIUS from the player.
+  5. Coarse-grid floors (dungeons) are reported in GRID units: coordinates
+     are divided by the room's 'w' grid size, so a dungeon map reads at
+     town density instead of one lonely room per window.
 - Per frame, per floor: the map shows one (frame, z) at a time. Frames are
   town / dungeon / overworld / poi:<id> (WorldMap.frame_key_for), which
   keeps POI-local room ids from colliding with town/dungeon ids.
 """
 import re
 
-MINIMAP_VERSION = 1
+MINIMAP_VERSION = 2
 RADIUS = 5            # dungeon / town / POI window radius
 OVERWORLD_RADIUS = 8  # overworld is sparse; a wider view is cheap
 
@@ -111,6 +114,19 @@ def _frame_label(world, frame, z):
     return rec.get("label") or rec.get("type") or "Unknown lands"
 
 
+def _coarse_grid(world, frame):
+    """True when this frame's rooms sit on the DungeonGenerator coarse grid
+    (CELL_SIZE units apart) instead of 1-unit spacing: the main dungeon and
+    the interior floors of a Dungeon POI. Town, POI surface floors (mine,
+    waystation, shrine, town) and the overworld are all 1-unit."""
+    if frame == "dungeon":
+        return True
+    if frame.startswith("poi:"):
+        rec = world.pois.get(frame[4:], {})
+        return rec.get("type") == "dungeon"
+    return False
+
+
 def build_map_window(engine, radius=None):
     """Build the fog-of-war window payload for the player's current frame.
 
@@ -128,10 +144,25 @@ def build_map_window(engine, radius=None):
     seen = set(world.seen.get(f"{frame}|{fz}", []))
     seen.add(f"{px}_{py}_{pz}")  # the room you stand in is always known
 
+    # Grid-pitch normalization (v0.8.21): dungeon floors are laid out on a
+    # coarse grid - DungeonGenerator spaces rooms CELL_SIZE units apart - so
+    # a raw-coordinate window only ever catches a room or two, while the
+    # town map reads dense. On coarse-grid frames (the main dungeon, the
+    # interior floors of a Dungeon POI) the window scans AND reports in grid
+    # units so a dungeon map reads at town density. Everything else is
+    # 1-unit: behavior identical to before.
+    cur_room = _room_at(world, frame, px, py, pz) or {}
+    pitch = 1
+    if _coarse_grid(world, frame):
+        gen = getattr(world, "generator", None)
+        pitch = max(1, int(getattr(gen, "CELL_SIZE", 4)))
+    cx0, cy0 = px // pitch, py // pitch
+
     cells = []
     for dy in range(-radius, radius + 1):
         for dx in range(-radius, radius + 1):
-            x, y = px + dx, py + dy
+            nx, ny = cx0 + dx, cy0 + dy
+            x, y = nx * pitch, ny * pitch
             rid = f"{x}_{y}_{pz}"
             if frame == "overworld":
                 if rid not in seen:
@@ -149,7 +180,7 @@ def build_map_window(engine, radius=None):
             room = _room_at(world, frame, x, y, pz)
             if room is None:
                 continue
-            cell = {"x": x, "y": y, "glyph": _room_glyph(room)}
+            cell = {"x": nx, "y": ny, "glyph": _room_glyph(room)}
             edges = {}
             for d in ("North", "South", "East", "West"):
                 target = room.get("exits", {}).get(d)
@@ -159,14 +190,16 @@ def build_map_window(engine, radius=None):
                 if xy is None:
                     continue  # plane switch (OVERWORLD): not a map edge
                 tx, ty = xy
-                if abs(tx - px) > radius or abs(ty - py) > radius:
+                if pitch > 1 and (tx % pitch or ty % pitch):
+                    continue  # off-grid target: not a map edge
+                tnx, tny = tx // pitch, ty // pitch
+                if abs(tnx - cx0) > radius or abs(tny - cy0) > radius:
                     continue  # beyond the window: not in the payload
                 edges[d] = ("open" if f"{tx}_{ty}_{pz}" in seen else "stub")
             if edges:
                 cell["edges"] = edges
             cells.append(cell)
 
-    cur_room = _room_at(world, frame, px, py, pz) or {}
     current = {
         "num": _chamber_number(cur_room.get("name", "")),
         "name": cur_room.get("name"),
@@ -179,7 +212,7 @@ def build_map_window(engine, radius=None):
         "label": _frame_label(world, frame, pz),
         "z": pz,
         "radius": radius,
-        "center": {"x": px, "y": py},
+        "center": {"x": cx0, "y": cy0},
         "current": current,
         "cells": cells,
     }

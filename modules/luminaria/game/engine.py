@@ -760,6 +760,10 @@ ENTRANCE_DOWN_CHANCE = 0.33
 
 
 class DungeonGenerator:
+    # Room grid pitch: rooms sit every CELL_SIZE coordinate units apart (the
+    # minimap reads this to normalize coarse-grid floors to town density).
+    CELL_SIZE = 4
+
     def __init__(self, seed):
         self.seed = seed
         self.bestiary = {}
@@ -778,7 +782,7 @@ class DungeonGenerator:
         # on this floor (or above it) increments it. Same world seed + same
         # salt = same floor (determinism preserved); a new salt = new floor.
         random.seed(f"{self.seed}_{z}_{salt}")
-        cell_size = 4
+        cell_size = self.CELL_SIZE
         grid_size = 14
         rooms = []
         floor_data = {}
