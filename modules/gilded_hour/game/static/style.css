@@ -383,6 +383,19 @@ img.houseimg { max-height: 380px; }
 .dim-text { color: var(--ink-dim); }
 
 /* ---- M3b: in-app session chat ---- */
+/* v0.7.62: the conversation stage - her portrait leads on the LEFT, the
+   chat gets the width. Generated close-ups render in the portrait slot,
+   not above the chat. Stacks vertically on narrow screens. */
+.conv-stage { display: flex; gap: 14px; align-items: flex-start; }
+.conv-side { flex: 0 0 280px; max-width: 280px; }
+.conv-side .portrait.big { width: 280px; height: 280px; }
+.conv-stage .chatlog { flex: 1 1 auto; min-width: 0; height: 46vh; }
+.convimg { width: 100%; max-width: 280px; margin-top: 10px; border-radius: 18px; }
+@media (max-width: 720px) {
+  .conv-stage { flex-direction: column; }
+  .conv-side { flex: 0 0 auto; max-width: 100%; }
+  .conv-stage .chatlog { height: 40vh; }
+}
 .chatlog {
   background: #1a0a26; border: 2px solid #4a2065; border-radius: 14px;
   padding: 12px; height: 42vh; overflow-y: auto;

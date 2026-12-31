@@ -1440,15 +1440,19 @@ function openConvModal(first, movesLeft, kind, bonuses) {
                 messages: [], busy: false, done: false,
                 shots: [], shot: null };
   let h = '<div class="sheet-title">' + (convState.kind === "room" ? "The night is yours - " : "") + esc(g.name) + "</div>";
-  h += '<div id="convimg" class="center" style="margin-bottom:8px"></div>';
-  h += '<div class="row" style="margin-bottom:6px">' + portrait(g, true) + "</div>";
   if (convState.kind === "room" && convState.bonuses.length) {
     h += '<div class="dim" style="margin-bottom:6px">Extra time tonight: ' +
       esc(convState.bonuses.map((b) => b.label + " +" + b.n).join(", ")) + "</div>";
   }
   h += '<div class="row" style="margin-bottom:6px"><div class="grow dim">Moves left: <b id="convmoves">' + movesLeft + '</b></div>' +
     '<span id="convwarn" class="badge rose hidden"></span></div>';
-  h += '<div id="chatlog" class="chatlog"></div>';
+  // v0.7.62: her portrait leads the conversation on the LEFT; the chat gets
+  // the width. Generated close-ups (and room captures) render in this slot
+  // instead of spawning a second image above the chat.
+  h += '<div class="conv-stage">' +
+    '<div class="conv-side">' + portrait(g, true) +
+    '<div id="convimg" class="center"></div></div>' +
+    '<div id="chatlog" class="chatlog"></div></div>';
   h += '<div class="row" style="margin-top:10px"><input id="chatinput" type="text" placeholder="Say something to her..." style="flex:1" ' +
     ' onkeydown="if(event.key===\'Enter\')convSend()">' +
     '<button class="btn rose small" id="chatsend" onclick="convSend()">Send</button></div>';
@@ -1599,11 +1603,7 @@ function roomShow(i) {
   if (!convState || !convState.shots[i]) return;
   convState.shot = i;
   const s = convState.shots[i];
-  const box = document.getElementById("convimg");
-  if (box) {
-    box.innerHTML = '<img loading="lazy" decoding="async" class="bigimg" src="' + ghAsset('/images/' + encodeURIComponent(s.file)) +
-      '?t=' + encodeURIComponent(s.file) + '" alt="">';
-  }
+  convShowImg(s.file);
   const strip = document.getElementById("roomstrip");
   if (strip) {
     let h = '';
@@ -1646,13 +1646,24 @@ async function convImage(regen) {
   const r = await api("/api/image", { kind: kind, girl: convState.girl, regen: !!regen });
   hideProgress();
   if (r) {
-    const box = document.getElementById("convimg");
-    if (box) {
-      box.innerHTML = '<img loading="lazy" decoding="async" class="bigimg" src="' + ghAsset('/images/' + encodeURIComponent(r.file)) +
-        '?t=' + encodeURIComponent(r.file) + '" alt="' + esc(convState.girl) + '">';
-    }
+    convShowImg(r.file);
     toast("Image ready.", true);
   }
+}
+
+// The generated close-up replaces her card image in the conversation's
+// portrait slot (v0.7.62). 'Show her card' switches back without regenerating.
+function convShowImg(file) {
+  const box = document.getElementById("convimg");
+  if (!box) return;
+  box.innerHTML = '<img loading="lazy" decoding="async" class="bigimg convimg" src="' + ghAsset('/images/' + encodeURIComponent(file)) +
+    '?t=' + encodeURIComponent(file) + '" alt="' + esc(convState ? convState.girl : '') + '">' +
+    '<div class="dim" style="margin-top:6px;font-size:12px"><a href="#" style="color:var(--gold)" onclick="convShowCard();return false;">Show her card</a></div>';
+}
+
+function convShowCard() {
+  const box = document.getElementById("convimg");
+  if (box) box.innerHTML = '';
 }
 
 async function convSend() {
