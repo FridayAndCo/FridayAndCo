@@ -1,0 +1,12 @@
+{
+  "llm": {
+    "enabled": false,
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": "local-model",
+    "api_key": "",
+    "timeout": 300,
+    "temperature": 0.8,
+    "max_tokens": 4096,
+    "num_ctx": 8192
+  }
+}

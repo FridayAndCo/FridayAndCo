@@ -1,0 +1,15 @@
+# Maintainer-only dev tool: syncs the vendored game/ from a local
+# GildedHour checkout. Not useful to end users (they don't have the
+# repo), so it is deliberately NOT shipped with the module.
+sync_game.py
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Runtime state (saves, generated images) - created on first play, never shipped
+game/state/
+
+# Live player configs (templates in *.example.json ship instead)
+game/gilded_hour/llm_config.json
+game/gilded_hour/image_config.json

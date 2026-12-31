@@ -1,0 +1,185 @@
+{
+ "venues": [
+  {
+   "id": "cafe",
+   "name": "Coffee at a quiet corner cafe",
+   "stage": "acquaintance",
+   "cost": 20,
+   "spirit": 3,
+   "rapport": 1,
+   "beats": {
+    "closer": "leaning across the small table, catching her mid-laugh, the space between the two cups suddenly very small",
+    "scandal": "standing close behind her chair at closing time, his hand on her shoulder, the window dark, the intimacy of a table for two in an empty room"
+   },
+   "pov": "she sits across a small corner cafe table, steam rising from two cups, caught mid-laugh",
+   "miss_spirit": 0
+  },
+  {
+   "id": "garden_walk",
+   "name": "A walk in the garden courtyard",
+   "stage": "acquaintance",
+   "cost": 0,
+   "spirit": 4,
+   "rapport": 1,
+   "requires_improvement": "garden_courtyard",
+   "beats": {
+    "closer": "her hand in his under the lantern light, the path narrow, the glances back turning into pauses",
+    "scandal": "pressed against the garden wall past the last lantern, her breath caught, the night holding still around them"
+   },
+   "pov": "she walks a lantern-lit garden path ahead of you, glancing back over her shoulder with a small smile",
+   "miss_spirit": 0
+  },
+  {
+   "id": "cinema",
+   "name": "A late show at the art house",
+   "stage": "friend",
+   "cost": 30,
+   "spirit": 4,
+   "rapport": 1,
+   "beats": {
+    "closer": "in the dark row, her hand finding his between the seats, eyes still on the screen",
+    "scandal": "her head on his shoulder in the dark, his arm behind her, the screen light washing over two people who stopped watching"
+   },
+   "pov": "outside the marquee of a late show, she adjusts her scarf and looks up at you under the neon",
+   "miss_spirit": -2
+  },
+  {
+   "id": "rooftop",
+   "name": "Cocktails on the rooftop terrace",
+   "stage": "friend",
+   "cost": 40,
+   "spirit": 4,
+   "rapport": 2,
+   "beats": {
+    "closer": "close enough that the city lights catch in her hair as she turns, the glass forgotten",
+    "scandal": "against the rooftop railing, the city below, her jacket on his shoulders and the night entirely theirs"
+   },
+   "pov": "on a rooftop terrace at night, city lights behind her, she raises a glass toward you",
+   "miss_spirit": -2
+  },
+  {
+   "id": "wine",
+   "name": "A wine tasting, blind and slow",
+   "stage": "friend",
+   "cost": 60,
+   "spirit": 5,
+   "rapport": 2,
+   "beats": {
+    "closer": "across the tasting table, mirroring his swirl, the bottle half empty and the eyebrow higher than usual",
+    "scandal": "in the wine room after closing, a glass set aside, the taste still on her mouth, closer than the table allowed"
+   },
+   "pov": "at a candlelit tasting table she swirls her glass and raises an eyebrow at you across it",
+   "miss_spirit": -3
+  },
+  {
+   "id": "spa",
+   "name": "An afternoon at the spa",
+   "stage": "confidante",
+   "cost": 80,
+   "spirit": 6,
+   "rapport": 1,
+   "requires_improvement": "spa_suite",
+   "beats": {
+    "closer": "side by side on the lounge chairs, hands inches apart, the steam making everything soft and honest",
+    "scandal": "in the candlelit pool room after hours, still in the robe, the water glassy and the air between them warmer"
+   },
+   "pov": "wrapped in a spa robe on a quiet lounge chair, serene, steam curling through warm light",
+   "miss_spirit": -2
+  },
+  {
+   "id": "gallery",
+   "name": "The gallery, after hours",
+   "stage": "confidante",
+   "cost": 40,
+   "spirit": 4,
+   "rapport": 2,
+   "beats": {
+    "closer": "standing close before the canvas, his reflection arriving in hers, both pretending to study the painting",
+    "scandal": "in the back room, the painting face-down on the table, the after-hours lock turned, the art entirely elsewhere"
+   },
+   "pov": "before a large canvas in an empty after-hours gallery, she studies the painting while you study her",
+   "miss_spirit": -3
+  },
+  {
+   "id": "weekend",
+   "name": "A weekend away",
+   "stage": "devoted",
+   "cost": 200,
+   "spirit": 8,
+   "rapport": 3,
+   "beats": {
+    "closer": "in the hotel room's golden hour, suitcase forgotten, the window at her back and the evening just beginning",
+    "scandal": "morning light in the hotel room, the day entirely ahead and entirely theirs, the suitcase still open on the floor"
+   },
+   "pov": "in a hotel room window at golden hour, suitcase open, she looks back at you soft and unguarded",
+   "miss_spirit": -6
+  },
+  {
+   "id": "adult_theater",
+   "name": "The late show at the theater on 9th",
+   "stage": "confidante",
+   "cost": 50,
+   "spirit": -7,
+   "spirit_bold": 1,
+   "rapport": 1,
+   "edgy": true,
+   "beats": {
+    "closer": "in the dark, his hand steady on her knee beneath the program, the screen glow keeping its secrets",
+    "scandal": "in the alley outside after the late show, the marquee dark, the night not quite over for either of them"
+   },
+   "pov": "in a darkened theater row at the late show, screen glow on her face, she laughs quietly at something you said",
+   "miss_spirit": -5,
+   "photo_bonus": true
+  },
+  {
+   "id": "movie",
+   "name": "A good old-fashioned movie",
+   "stage": "friend",
+   "cost": 25,
+   "spirit": 5,
+   "rapport": 1,
+   "miss_spirit": 0,
+   "beats": {
+    "closer": "in the dark row, her hand finding his between the seats, both of them pretending to watch the ending",
+    "scandal": "outside after the credits, the night air, her head on his shoulder as they walk the long way home"
+   },
+   "pov": "in a darkened cinema row, popcorn between you, she leans toward you to see past the seat"
+  },
+  {
+   "id": "strip_club",
+   "name": "The club on 9th - the show",
+   "stage": "confidante",
+   "cost": 60,
+   "spirit": -8,
+   "spirit_bold": 2,
+   "rapport": -1,
+   "miss_spirit": -5,
+   "miss_rapport": -1,
+   "edgy": true,
+   "photo_bonus": true,
+   "beats": {
+    "closer": "in the dark booth, his hand steady on her knee, the stage light washing over both of them",
+    "scandal": "in the alley outside after the last show, the neon gone, the night not quite over for either of them"
+   },
+   "pov": "in a dark club booth, stage lights washing over her face, she watches the show and steals glances at you"
+  },
+  {
+   "id": "costume_party",
+   "name": "The costume party - she wears the one she hates",
+   "stage": "confidante",
+   "cost": 45,
+   "spirit": -6,
+   "spirit_bold": 1,
+   "rapport": -1,
+   "miss_spirit": -4,
+   "miss_rapport": -1,
+   "edgy": true,
+   "photo_bonus": true,
+   "beats": {
+    "closer": "at the party, her costume ridiculous and her grin real, his hand at her waist in the crowd",
+    "scandal": "after the party, the costume half-off, laughing in the cab home, the night entirely theirs"
+   },
+   "pov": "at a crowded costume party, she wears the ridiculous costume she swore she never would, and she is grinning"
+  }
+ ]
+}

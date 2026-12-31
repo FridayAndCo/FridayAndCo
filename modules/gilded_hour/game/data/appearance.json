@@ -1,0 +1,99 @@
+{
+ "hair": [
+  "black",
+  "dark brown",
+  "brown",
+  "auburn",
+  "red",
+  "strawberry blonde",
+  "blonde",
+  "platinum",
+  "silver",
+  "gray",
+  "white",
+  "dyed pink",
+  "dyed blue",
+  "dyed purple"
+ ],
+ "chest": [
+  "flat",
+  "small",
+  "average",
+  "large",
+  "huge"
+ ],
+ "body": [
+  "slim",
+  "slender",
+  "petite",
+  "athletic",
+  "average",
+  "curvy",
+  "chubby",
+  "plus-size",
+  "tall",
+  "short",
+  "very skinny",
+  "overweight",
+  "very obese"
+ ],
+ "face": [
+  "striking",
+  "pretty",
+  "cute",
+  "plain",
+  "unconventional"
+ ],
+ "heritage": [
+  "Northern European",
+  "Mediterranean",
+  "Middle Eastern",
+  "North African",
+  "Sub-Saharan African",
+  "East Asian",
+  "Southeast Asian",
+  "South Asian",
+  "Latin American",
+  "Indigenous American",
+  "Pacific Islander",
+  "Mixed heritage"
+ ],
+ "marks": [
+  "tattoos",
+  "piercings",
+  "glasses",
+  "freckles",
+  "scars",
+  "birthmark",
+  "vitiligo"
+ ],
+ "hair_style": [
+  "long straight",
+  "long wavy",
+  "long curly",
+  "shoulder-length bob",
+  "pixie cut",
+  "updo bun",
+  "braids",
+  "ponytail",
+  "shaved sides",
+  "afro",
+  "cornrows",
+  "buzz cut"
+ ],
+ "weight_class": [
+  "slim",
+  "average",
+  "curvy",
+  "chubby",
+  "plus-size",
+  "overweight",
+  "very obese"
+ ],
+ "frame": [
+  "petite",
+  "tall",
+  "athletic",
+  "slender"
+ ]
+}

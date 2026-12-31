@@ -1,0 +1,52 @@
+{
+ "shoots": [
+  {
+   "id": "parlour",
+   "name": "Parlour Portraits",
+   "revealing": 2,
+   "requires_revealing": 1,
+   "studio_fee": 80,
+   "her_fee": 120,
+   "cooldown": 5,
+   "blurb": "A quiet portrait session in the front parlour. Elegant, composed, safe - the kind of picture a grandmother would frame.",
+   "setting": "Inside the House's front parlour: a high-backed velvet wingback chair beside a tall window, late afternoon light coming through sheer curtains, brass and dark wood, a quiet expensive room",
+   "beats": [
+    "She sits in the wingback chair with her ankles crossed, one hand resting on the armrest, back straight and composed, looking straight into the lens with a small poised smile. Camera at her seated eye level, three-quarter view from her left, medium shot from mid-thigh up, 85mm lens.",
+    "She stands by the window turned three-quarters away from the camera, glancing back over her shoulder with a soft smile, one hand touching the curtain. Full-length vertical composition, camera at chest height, 50mm lens, window light rimming her silhouette.",
+    "She leans forward slightly at the edge of the chair, chin lifted, caught mid-laugh, completely at ease. Camera closer in, waist-up portrait framing, 85mm at f/1.8, the parlour melting into soft bokeh behind her."
+   ]
+  },
+  {
+   "id": "boudoir",
+   "name": "Boudoir",
+   "revealing": 6,
+   "requires_revealing": 5,
+   "studio_fee": 150,
+   "her_fee": 220,
+   "cooldown": 5,
+   "blurb": "The private suite, the chaise, and the slow art of being looked at. Tasteful, intimate, and not for the shy.",
+   "setting": "A private boudoir suite in the House: a velvet chaise, silk sheets, candles and warm lamps, heavy drapes, an intimate tasteful mood",
+   "beats": [
+    "She reclines on the chaise, propped on one elbow, legs extended along the cushions, gazing at the camera with a calm confident look. Camera low at the foot of the chaise, 35mm wide lens, her figure receding diagonally through the frame.",
+    "She sits up on the edge of the chaise with her back to the light, head tilted, hair falling over one shoulder, caught in a quiet breath between poses. Camera at eye level, straight-on medium shot, 85mm at f/2, the candles behind her in soft focus.",
+    "She lies on her side across the silk sheets, propped on one forearm, looking into the lens with a slow smile. Overhead three-quarter angle looking down at her, camera close, 50mm lens, warm light spilling across the sheets."
+   ]
+  },
+  {
+   "id": "editorial",
+   "name": "The Editorial",
+   "revealing": 9,
+   "requires_revealing": 8,
+   "studio_fee": 250,
+   "her_fee": 400,
+   "cooldown": 5,
+   "blurb": "A real photo studio: one spotlight, a charcoal backdrop, and a cover shoot attitude. The boldest frames the House has ever made.",
+   "setting": "A proper photo studio: a seamless charcoal backdrop, one dramatic spotlight, a little haze in the air, the kind of set that appears in a magazine",
+   "beats": [
+    "She stands tall under the spotlight, weight on one hip, chin down and eyes up into the lens, radiating cool commanding glamour. Full-length fashion composition, camera at waist height, 85mm lens, hard key light from the upper left carving her out of the dark.",
+    "She turns sharply into a three-quarter pose, one hand on her hip, the other working through her hair, caught mid-movement with her outfit in motion. Camera at chest height, 50mm lens, half a stop underexposed, a rim light tracing her outline.",
+    "A bold close-up: her face and shoulders filling the frame, jaw lifted, a defiant half-smile, eyes locked on the lens. Tight head-and-shoulders crop, 105mm portrait lens at f/2.8, dramatic single-source lighting with deep shadows."
+   ]
+  }
+ ]
+}
