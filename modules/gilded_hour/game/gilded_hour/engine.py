@@ -37,7 +37,7 @@ REQUEST_BODY = {
     "slender": "a slender girl",
     "average": "a girl of average build",
     "chubby": "a chubby girl",
-    "obese": "a very heavy girl",
+    "very fat": "a very fat girl",
 }
 REQUEST_CHEST = {
     "very small": "a girl with a very small chest",
@@ -256,8 +256,9 @@ CONCEPT_BAD = {
 BODY_MIGRATION = [
     ("very skinny", "very skinny"), ("slim", "skinny"), ("skinny", "skinny"),
     ("average", "average"), ("curvy", "chubby"), ("chubby", "chubby"),
-    ("plus-size", "obese"), ("overweight", "chubby"),
-    ("very obese", "obese"), ("obese", "obese"),
+    ("plus-size", "very fat"), ("overweight", "chubby"),
+    ("very fat", "very fat"), ("very obese", "very fat"),
+    ("obese", "very fat"),
     ("slender", "slender"), ("athletic", "slender"), ("petite", "slender"),
 ]
 CHEST_MIGRATION = {
@@ -634,7 +635,7 @@ class GameEngine:
         return 4
 
     def _roll_body(self, rng, app):
-        """Body = exactly ONE word on the plain scale (very skinny .. obese).
+        """Body = exactly ONE word on the plain scale (very skinny .. very fat).
         One word only: two words can contradict each other ("curvy + slender")
         and confuse the image generator."""
         return [rng.choice(app["body"])]
@@ -3255,8 +3256,8 @@ class GameEngine:
                 body = [b]
                 break
         else:
-            for syn, canon in (("morbidly obese", "obese"), ("ssbbw", "obese"),
-                               ("bbw", "chubby"), ("obese", "obese"),
+            for syn, canon in (("morbidly obese", "very fat"), ("ssbbw", "very fat"),
+                               ("bbw", "chubby"), ("obese", "very fat"),
                                ("fat", "chubby"), ("heavyset", "chubby"),
                                ("full figured", "chubby"), ("curvy", "chubby"),
                                ("overweight", "chubby"), ("slim", "skinny"),
@@ -3434,7 +3435,7 @@ Allowed fields (include only fields you are correcting):
 - appearance.hair: one of HAIR
 - appearance.chest: one of CHEST
 - appearance.face: one of FACE
-- appearance.body: array with EXACTLY ONE word from BODY (the plain scale: very skinny, skinny, slender, average, chubby, obese)
+- appearance.body: array with EXACTLY ONE word from BODY (the plain scale: very skinny, skinny, slender, average, chubby, very fat)
 - appearance.age: integer 18-65
 - appearance.heritage: EXACTLY one of: Northern European, Mediterranean, Middle Eastern, North African, Sub-Saharan African, East Asian, Southeast Asian, South Asian, Latin American, Indigenous American, Pacific Islander, Mixed heritage. Pick the one that fits the card text AND does not contradict her name (a woman named Yuki is East Asian unless the card says otherwise). If the card contradicts the name (e.g. 'white woman named Yuki from North Africa'), follow the CARD TEXT, not the name.
 - traits: 2-4 items from TRAITS that match her personality
