@@ -1,6 +1,13 @@
 {
  "improvements": [
   {
+   "id": "dressing_room",
+   "name": "Dressing Room",
+   "cost": 350,
+   "profit_pct": 0,
+   "desc": "A mirror, a rail of hangers, and a woman who knows her own taste. Pick what she wears tonight - but pick wrong and her Spirit pays."
+  },
+  {
    "id": "basic_repairs",
    "name": "Basic Repairs",
    "cost": 300,

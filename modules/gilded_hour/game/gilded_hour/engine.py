@@ -2997,7 +2997,52 @@ class GameEngine:
         weights = [self.outfit_weight(girl, gifted[i], worn_item) for i in cand]
         idx = rng.choices(cand, weights=weights, k=1)[0]
         girl["outfit_today"] = idx
+        girl.pop("dress_charged", None)
         return gifted[idx]
+
+    # ------------------------------------------------------ dressing room
+
+    DRESSING_ROOM = "dressing_room"
+
+    def dress_outfit(self, girl_first, gifted_idx):
+        """The dressing room: YOU pick what she wears tonight.
+
+        Overrides the morning draw (pick_outfit) until the next morning.
+        Choosing a piece she finds too revealing costs Spirit again, with
+        the same math as a disliked gift: -(3 + (revealing - tolerance)).
+        A piece within her tolerance costs nothing; a piece she loves
+        (+2 or more above tolerance is still just 'accepted') pays her
+        favor only when she actually loves it (revealing <= tolerance).
+        Accessories, makeup and hosiery are not outfits - picking them
+        is refused. Re-picking the same piece does not charge twice."""
+        st = self.state
+        self._require_planning()
+        if self.DRESSING_ROOM not in st.get("improvements", []):
+            raise ValueError("Build the Dressing Room first")
+        girl = self._find_staff(girl_first)
+        gifted = girl.get("gifted", [])
+        if not (isinstance(gifted_idx, int) and 0 <= gifted_idx < len(gifted)):
+            raise ValueError("She does not own that piece")
+        item = gifted[gifted_idx]
+        if item.get("category") in self.OUTFIT_EXCLUDED:
+            raise ValueError("That is not an outfit - it rides along with one")
+        if girl.get("outfit_today") == gifted_idx and girl.get("dress_charged") == gifted_idx:
+            return {"delta": 0, "note": "already wearing it"}
+        rev, tol = item.get("revealing", 0), girl["tolerance"]
+        if rev <= tol:
+            delta, note = item.get("favor", 0), "loves it"
+        elif rev <= tol + 2:
+            delta, note = max(1, item.get("favor", 0) // 2), "accepts it, though"
+        else:
+            delta, note = -(3 + (rev - tol)), "takes it politely and says nothing more"
+        girl["outfit_today"] = gifted_idx
+        girl["dress_charged"] = gifted_idx
+        girl["spirit"] = max(0, min(100, girl["spirit"] + delta))
+        self._event("%s puts on the %s - %s (Spirit %s%d)."
+                    % (girl["first"], item["name"], note,
+                       "+" if delta > 0 else "", delta))
+        self.save()
+        return {"delta": delta, "note": note}
 
     def pick_outfits(self):
         for g in self.state["staff"]:

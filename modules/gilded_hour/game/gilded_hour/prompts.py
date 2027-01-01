@@ -199,6 +199,30 @@ def _age_phrase(age, hair):
     return phrase
 
 
+# Spirit drives the face and the stance in every girl picture (Apollo
+# v0.7.64): a girl who is unhappy should LOOK unhappy, and a girl who is
+# thriving should look it. Bands are absolute (0-100): <=30 anxious/upset,
+# >=70 happy/confident, middle ground keeps the trait expression.
+SPIRIT_LOW = 30
+SPIRIT_HIGH = 70
+SPIRIT_LOW_EXPRESSION = "an anxious, upset expression, biting her lip"
+SPIRIT_LOW_POSE = "standing stiffly, arms crossed defensively, shoulders hunched"
+SPIRIT_HIGH_EXPRESSION = "a bright, happy, relaxed expression"
+SPIRIT_HIGH_POSE = "standing relaxed and confident, smiling easily"
+
+def _spirit_phrase(girl):
+    """(expression override, pose override) for her current spirit, or
+    (None, None) in the middle band where the trait expression stands."""
+    s = girl.get("spirit")
+    if s is None:
+        return None, None
+    if s <= SPIRIT_LOW:
+        return SPIRIT_LOW_EXPRESSION, SPIRIT_LOW_POSE
+    if s >= SPIRIT_HIGH:
+        return SPIRIT_HIGH_EXPRESSION, SPIRIT_HIGH_POSE
+    return None, None
+
+
 def girl_prompt(girl, scene="portrait", outfits=None, lora_tag=None,
                 variant=0, makeup=None):
     """Natural-language portrait prompt for one woman.
@@ -226,6 +250,16 @@ def girl_prompt(girl, scene="portrait", outfits=None, lora_tag=None,
             break
     if not expression:
         expression = "a warm smile"
+    # spirit beats temperament in the picture: she wears her mood
+    spirit_expr, spirit_pose = _spirit_phrase(girl)
+    if spirit_expr:
+        expression = spirit_expr
+    # Character-card pictures are always fully dressed (Apollo v0.7.64):
+    # uncensored generators read a chest word as permission to undress her.
+    # Said in the POSITIVE prompt, never the negative - and only for the
+    # card scenes (portrait/conversation); session/date keep their mood.
+    if scene in ("portrait", "conversation"):
+        expression += ", non-nude, fully clothed, sfw"
 
     if scene == "date":
         setting = ("seated in a candlelit corner booth of an upscale restaurant, "
@@ -252,8 +286,12 @@ def girl_prompt(girl, scene="portrait", outfits=None, lora_tag=None,
 
     age = a["age"]
     age_phrase = _age_phrase(age, a["hair"])
+    # CLOTHING FIRST (Apollo v0.7.64): the wardrobe is stated before the
+    # body so a weak generator anchors on what she wears, not on her
+    # measurements. The non-nude guard rides on the expression above.
     parts = [
         "professional photograph of a %d-year-old %s woman" % (age, a.get("heritage", "")),
+        "wearing " + wardrobe,
         "%s build" % body,
         _height_phrase(a),
         "%s chest" % a["chest"],
@@ -268,8 +306,11 @@ def girl_prompt(girl, scene="portrait", outfits=None, lora_tag=None,
         # gifted makeup is part of her FACE - phrased separately from the
         # wardrobe so the generator reads it as cosmetics, not clothing
         parts.append("her face finished with " + ", ".join(makeup))
-    parts.append("wearing " + wardrobe)
-    if variant:
+    if spirit_pose:
+        # her mood sets the stance; a variant only varies framing when
+        # spirit is neutral, so a sad girl never gets the "mid-laugh" pose
+        parts.append(spirit_pose)
+    elif variant:
         # re-roll: vary the framing words so a regeneration lands somewhere new
         poses = ["caught in a candid moment, head slightly tilted",
                  "standing with quiet confidence, a small knowing smile",

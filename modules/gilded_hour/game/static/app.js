@@ -636,6 +636,7 @@ function viewDressing() {
   }
   h += '</div>';
   const g = dressGirl();
+  h += dressWardrobe(g);
   // the memory viewer does double duty (v0.7.41): keepsakes by default,
   // and a shot pictorial album opens right here too - one viewing spot,
   // no album buried in a section at the bottom of the page
@@ -665,6 +666,36 @@ function dressAlbumViewer(g) {
     : null;
   if (open) return dressPicViewer(g, open);
   return dressKeepsakeViewer(g);
+}
+
+// THE DRESSING ROOM proper (v0.7.64): pick what she wears tonight.
+// Locked until the improvement is built (HOUSE screen). The spirit
+// preview is computed with the same math as a gift, so the cost is
+// visible BEFORE you pay it.
+function dressWardrobe(g) {
+  const owned = (S.status.owned_improvements || []).indexOf('dressing_room') >= 0;
+  let h = '<div class="section-title">What she wears tonight</div>';
+  if (!owned) {
+    h += '<div class="card dim">Build the Dressing Room on the HOUSE screen ($350) and you can pick her outfit yourself. Until then, she dresses herself each morning.</div>';
+    return h;
+  }
+  const pieces = g.dress_wardrobe || [];
+  if (!pieces.length) {
+    h += '<div class="card dim">She owns no outfits yet. Gift her a top or a bottom from the BOUTIQUE first.</div>';
+    return h;
+  }
+  h += '<div class="dim" style="margin:-6px 0 10px">Picking a piece that is too revealing for her costs Spirit - the number on the button is what it costs, right now.</div><div class="grid">';
+  for (const p of pieces) {
+    const rev = p.revealing, tol = g.tolerance;
+    const delta = rev <= tol ? p.favor : (rev <= tol + 2 ? Math.max(1, Math.floor(p.favor / 2)) : -(3 + (rev - tol)));
+    h += '<div class="card' + (p.worn ? ' hl' : '') + '"><div class="row"><div class="grow"><b>' + esc(p.name) + '</b>' +
+      '<div class="dim" style="font-size:12px">revealing ' + rev + ' - her comfort ' + tol + '</div></div>' +
+      (p.worn ? '<span class="badge good">Wearing tonight</span>'
+              : '<button class="btn gold small" data-act="dress_do" data-girl="' + esc(g.first) + '" data-idx="' + p.idx + '">Put it on' + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ' Spirit)' : '') + '</button>') +
+      '</div></div>';
+  }
+  h += '</div>';
+  return h;
 }
 
 function dressKeepsakeViewer(g) {
@@ -2093,6 +2124,7 @@ async function act(name, el) {
   else if (name === 'clear_portrait') { await clearImage(d.girl); }
   else if (name === 'gen_item') { await genItem(Number(d.id), d.regen === '1'); }
   else if (name === 'gen_all_items') { await genAllItems(); }
+  else if (name === 'dress_do') { const r = await api('/api/dress', { girl: d.girl, idx: Number(d.idx) }); if (r) toast('Spirit ' + (r.delta > 0 ? '+' : '') + r.delta + ' - ' + r.note, r.delta >= 0); }
   else if (name === 'dress_pick') { dressState.first = d.girl; dressState.idx = 0; dressState.pic = null; dressState.beat = 0; dressState.ksbeat = null; render(); }
   else if (name === 'dress_sel') { dressState.idx = Number(d.idx); dressState.ksbeat = null; render(); }
   else if (name === 'dress_nav') { dressState.idx += Number(d.dir); dressState.ksbeat = null; render(); }

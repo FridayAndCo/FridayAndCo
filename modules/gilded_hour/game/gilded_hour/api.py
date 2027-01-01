@@ -293,6 +293,14 @@ class HouseState:
         v["pictorials"] = self._pictorial_view(g)
         v["shoots"] = self._shoot_view(g)
         v["sets"] = self._sets_view(g)
+        # dressing-room wardrobe: every gifted outfit piece with the
+        # spirit preview, so the player sees the cost before paying it
+        v["dress_wardrobe"] = [
+            {"idx": i, "name": it["name"], "category": it.get("category"),
+             "revealing": it.get("revealing", 0), "favor": it.get("favor", 0),
+             "worn": i == g.get("outfit_today")}
+            for i, it in enumerate(g.get("gifted", []))
+            if it.get("category") not in e.OUTFIT_EXCLUDED]
         v["room_pieces"] = e.worn_pieces(g)
         v["room_log"] = [{"day": r.get("day"), "file": r.get("file"),
                           "direction": r.get("direction", ""),
@@ -1308,6 +1316,9 @@ def dispatch(house, path, body):
         return _act(_del)
     elif path == "/api/library_clear":
         return _act(lambda: e.clear_library())
+    elif path == "/api/dress":
+        return _act(lambda: e.dress_outfit(body.get("girl", ""),
+                                           _int_top(body, "idx")))
     elif path == "/api/buy_improvement":
         return _act(lambda: e.buy_improvement(body.get("id", "")))
     elif path == "/api/date":
