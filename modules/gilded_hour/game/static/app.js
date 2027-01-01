@@ -687,7 +687,7 @@ function dressWardrobe(g) {
   h += '<div class="dim" style="margin:-6px 0 10px">Picking a piece that is too revealing for her costs Spirit - the number on the button is what it costs, right now.</div><div class="grid">';
   for (const p of pieces) {
     const rev = p.revealing, tol = g.tolerance;
-    const delta = rev <= tol ? p.favor : (rev <= tol + 2 ? Math.max(1, Math.floor(p.favor / 2)) : -(3 + (rev - tol)));
+    const delta = rev > tol + 2 ? -(3 + (rev - tol)) : 0;  // only too-revealing charges
     h += '<div class="card' + (p.worn ? ' hl' : '') + '"><div class="row"><div class="grow"><b>' + esc(p.name) + '</b>' +
       '<div class="dim" style="font-size:12px">revealing ' + rev + ' - her comfort ' + tol + '</div></div>' +
       (p.worn ? '<span class="badge good">Wearing tonight</span>'

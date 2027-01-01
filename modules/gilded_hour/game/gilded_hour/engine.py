@@ -3011,11 +3011,10 @@ class GameEngine:
         Overrides the morning draw (pick_outfit) until the next morning.
         Choosing a piece she finds too revealing costs Spirit again, with
         the same math as a disliked gift: -(3 + (revealing - tolerance)).
-        A piece within her tolerance costs nothing; a piece she loves
-        (+2 or more above tolerance is still just 'accepted') pays her
-        favor only when she actually loves it (revealing <= tolerance).
-        Accessories, makeup and hosiery are not outfits - picking them
-        is refused. Re-picking the same piece does not charge twice."""
+        Anything else is NEUTRAL - even a piece she loves pays no bonus
+        (Apollo v0.7.64b: the bonus was too easy). Accessories, makeup
+        and hosiery are not outfits - picking them is refused. Re-picking
+        the same piece does not charge twice."""
         st = self.state
         self._require_planning()
         if self.DRESSING_ROOM not in st.get("improvements", []):
@@ -3031,9 +3030,9 @@ class GameEngine:
             return {"delta": 0, "note": "already wearing it"}
         rev, tol = item.get("revealing", 0), girl["tolerance"]
         if rev <= tol:
-            delta, note = item.get("favor", 0), "loves it"
+            delta, note = 0, "loves it"
         elif rev <= tol + 2:
-            delta, note = max(1, item.get("favor", 0) // 2), "accepts it, though"
+            delta, note = 0, "it's fine with her"
         else:
             delta, note = -(3 + (rev - tol)), "takes it politely and says nothing more"
         girl["outfit_today"] = gifted_idx
