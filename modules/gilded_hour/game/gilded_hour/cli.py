@@ -12,8 +12,9 @@ def girl_line(g, i=None, fee=None):
     a = g["appearance"]
     label = ("%d. " % (i + 1)) if i is not None else ""
     f = ("  [hire fee: %d]" % fee) if fee is not None else ""
-    return ("%s%s, %d - %s, %s %s hair, %s, %s face, %s  (skill %d, energy %d, spirit %d)"
-            % (label, g["name"], a["age"], ", ".join(a["body"]), a["chest"], a["hair"],
+    return ("%s%s, %d - %s, %s, %s %s hair, %s, %s face, %s  (skill %d, energy %d, spirit %d)"
+            % (label, g["name"], a["age"], ", ".join(a["body"]), a.get("height", "average"),
+               a["chest"], a["hair"],
                a["heritage"], a["face"], "/".join(a["marks"]) or "no marks",
                g["skill"], g["energy"], g["spirit"])) + f
 

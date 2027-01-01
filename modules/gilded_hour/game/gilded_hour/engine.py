@@ -29,20 +29,21 @@ REQUEST_BONUS_PCT = 0.15          # share of gross paid over for a fulfilled req
 REQUEST_BONUS_CAP = 120
 # body values are matched against the girl's body LIST (she may carry several
 # words); the phrasings keep the ask colloquial the way a man would say it
+# Body requests match the ONE body word on her sheet. Chest requests match
+# the chest word. Phrasings stay colloquial, the way a man would say it.
 REQUEST_BODY = {
-    "plus-size": "a heavyset girl",
-    "curvy": "a curvy girl",
-    "chubby": "a soft, full-figured girl",
-    "petite": "a petite girl",
-    "tall": "a tall girl",
-    "athletic": "an athletic girl",
-    "very skinny": "a very slim girl",
+    "very skinny": "a very skinny girl",
+    "skinny": "a skinny girl",
+    "slender": "a slender girl",
+    "average": "a girl of average build",
+    "chubby": "a chubby girl",
+    "obese": "a very heavy girl",
 }
 REQUEST_CHEST = {
-    "flat": "a girl who runs flat",
+    "very small": "a girl with a very small chest",
     "small": "a girl with a small chest",
     "large": "a well-endowed girl",
-    "huge": "a very full-chested girl",
+    "very large": "a very full-chested girl",
 }
 REQUEST_MATERIALS = ("lace", "silk", "leather", "velvet", "fishnet",
                      "mesh", "satin")
@@ -249,6 +250,56 @@ CONCEPT_BAD = {
 }
 
 
+# Old body words -> the plain scale. Several old words map to the same new
+# word; the FIRST hit in BODY_MIGRATION order wins, so e.g. a girl who was
+# both "curvy" and "slender" becomes "chubby" (weight first, not shape).
+BODY_MIGRATION = [
+    ("very skinny", "very skinny"), ("slim", "skinny"), ("skinny", "skinny"),
+    ("average", "average"), ("curvy", "chubby"), ("chubby", "chubby"),
+    ("plus-size", "obese"), ("overweight", "chubby"),
+    ("very obese", "obese"), ("obese", "obese"),
+    ("slender", "slender"), ("athletic", "slender"), ("petite", "slender"),
+]
+CHEST_MIGRATION = {
+    "flat": "very small", "very small": "very small", "small": "small",
+    "average": "average", "large": "large", "huge": "very large",
+    "very large": "very large",
+}
+
+
+def _migrate_appearance(girl, app):
+    """Fold an old girl's appearance onto the plain vocab: one body word,
+    height inside appearance, chest on the five-step scale. Idempotent."""
+    a = girl.get("appearance")
+    if not isinstance(a, dict):
+        return
+    if a.get("chest") in CHEST_MIGRATION:
+        a["chest"] = CHEST_MIGRATION[a["chest"]]
+    body = a.get("body")
+    if isinstance(body, list) and body:
+        words = [str(b).lower() for b in body]
+        a["body"] = [new for old, new in BODY_MIGRATION if old in words][:1] or ["average"]
+    elif isinstance(body, str) and body:
+        a["body"] = [new for old, new in BODY_MIGRATION if old == body.lower()][:1] or ["average"]
+    else:
+        a["body"] = ["average"]
+    # height used to live top-level as a list (imported girls only)
+    if "height" not in a:
+        old_h = girl.get("height")
+        if isinstance(old_h, list) and old_h:
+            a["height"] = "short" if ("short" in old_h or "petite" in old_h) else (
+                "tall" if "tall" in old_h else "average")
+        elif isinstance(old_h, str) and old_h in ("short", "tall"):
+            a["height"] = old_h
+        else:
+            a["height"] = "average"
+    if a.get("height") not in ("short", "average", "tall"):
+        a["height"] = "average"
+    if not isinstance(a.get("marks"), list):
+        a["marks"] = []
+    girl.pop("height", None)
+
+
 class GameEngine:
     STARTING_CASH = 1200
     UPKEEP_PRESTIGE = 300      # weekly upkeep scales with the house, transparently:
@@ -386,6 +437,8 @@ class GameEngine:
             g.setdefault("pictorial_files", {})
         for g in st.get("staff", []):
             g.setdefault("outfit_today", None)
+        for g in st.get("staff", []) + st.get("market", []):
+            _migrate_appearance(g, self.data.get("appearance", {}))
         for g in st.get("staff", []) + st.get("market", []):
             if not g.get("archetype"):
                 g["archetype"] = archetype_for_traits(self.data["archetypes"]["archetypes"], g.get("traits", []))
@@ -581,21 +634,26 @@ class GameEngine:
         return 4
 
     def _roll_body(self, rng, app):
-        """Body = one weight class + optionally one frame word (petite/tall/
-        athletic/slender). The two pools are disjoint so they never
-        contradict (no "slim + overweight" or "petite + very obese" combos
-        that confuse image generators). Falls back to the old flat pool for
-        old saves that lack the new keys."""
-        weights = app.get("weight_class")
-        frames = app.get("frame")
-        if not weights:
-            # old data - fall back to old behavior
-            return rng.sample(app["body"], k=rng.randint(1, 2))
-        body = [rng.choice(weights)]
-        # 50% chance of adding a frame word
-        if frames and rng.random() < 0.5:
-            body.append(rng.choice(frames))
-        return body
+        """Body = exactly ONE word on the plain scale (very skinny .. obese).
+        One word only: two words can contradict each other ("curvy + slender")
+        and confuse the image generator."""
+        return [rng.choice(app["body"])]
+
+    def _roll_marks(self, rng, app):
+        """Marks are mostly nothing. Common marks (tattoos, piercings,
+        glasses, freckles) are modest; skin marks (scars, birthmark,
+        vitiligo) are RARE - each is its own small roll, so most girls
+        carry none and only a few carry one."""
+        marks = []
+        common = app.get("marks", [])
+        if common and rng.random() < 0.35:
+            marks.append(rng.choice(common))
+            if rng.random() < 0.15:
+                marks.append(rng.choice([m for m in common if m not in marks]))
+        for rare in app.get("rare_marks", []):
+            if rng.random() < 0.08:
+                marks.append(rare)
+        return marks
 
     def _tolerance(self, traits):
         tol = self._base_tolerance() + sum(TOLERANCE_MODS.get(t, 0) for t in traits)
@@ -632,10 +690,10 @@ class GameEngine:
             "hair": rng.choice(app["hair"]),
             "hair_style": rng.choice(app.get("hair_style", ["long straight"])),
             "chest": rng.choice(app["chest"]),
-            # Body = one weight class + optionally one frame word.
-            # Never contradictory (no "slim + overweight"). The weight_class
-            # and frame pools are disjoint.
+            # Body = exactly one word on the plain scale (never two, so
+            # never contradictory). Height is its own word.
             "body": self._roll_body(rng, app),
+            "height": rng.choice(app.get("height", ["average"])),
             "face": rng.choice(app["face"]),
             # heritage follows the NAME, not a free roll: a woman named Yuki
             # should not be "North African" and a blonde Vivian should not be
@@ -643,7 +701,7 @@ class GameEngine:
             # real); the first name wins ties. Apollo: names/appearances must
             # stop contradicting each other.
             "heritage": self._heritage_for_name(first, last, rng, app),
-            "marks": rng.sample(app["marks"], k=rng.randint(0, 2)),
+            "marks": self._roll_marks(rng, app),
         }
         grng = random.Random("%s:%s" % (st["seed"], first))
         tags = self.data["services"]["tags"]
@@ -1717,8 +1775,9 @@ class GameEngine:
             "Stay in character at all times. Speak in first person, with the voice and temperament below - "
             "casually, the way people actually talk (the voice rules below are not optional).",
             "",
-            "APPEARANCE: %s build; %s chest; %s hair; %s heritage; %s face%s." % (
-                ", ".join(a["body"]), a["chest"], a["hair"], a["heritage"], a["face"],
+            "APPEARANCE: %s build; %s height; %s chest; %s hair; %s heritage; %s face%s." % (
+                ", ".join(a["body"]), a.get("height", "average"), a["chest"],
+                a["hair"], a["heritage"], a["face"],
                 "; " + ", ".join(a["marks"]) if a.get("marks") else ""),
             "PERSONALITY: %s." % ", ".join(girl["traits"]),
         ]
@@ -1798,9 +1857,10 @@ class GameEngine:
             "== ROLEPLAY SCENE: %s ==" % scene.upper(),
             "",
             "WHO: %s, %d." % (girl["name"], girl["appearance"]["age"]),
-            "Appearance: %s; %s chest; %s hair; %s; %s face." % (
-                ", ".join(girl["appearance"]["body"]), girl["appearance"]["chest"],
-                girl["appearance"]["hair"], girl["appearance"]["heritage"], girl["appearance"]["face"]),
+            "Appearance: %s; %s height; %s chest; %s hair; %s; %s face." % (
+                ", ".join(girl["appearance"]["body"]), girl["appearance"].get("height", "average"),
+                girl["appearance"]["chest"], girl["appearance"]["hair"],
+                girl["appearance"]["heritage"], girl["appearance"]["face"]),
             "Personality: %s." % ", ".join(girl["traits"]),
         ]
         lines += voice_block(girl["traits"], self.data["archetypes"]["archetypes"], girl.get("archetype"))
@@ -3055,6 +3115,7 @@ class GameEngine:
             return []
         lib = json.loads(self.library_path.read_text())
         for g in lib:  # old library files predate keepsakes/lora/pictorial keys
+            _migrate_appearance(g, self.data.get("appearance", {}))
             g.setdefault("keepsakes", [])
             g.setdefault("lora_tag", None)
             g.setdefault("pictorial_log", {})
@@ -3131,26 +3192,34 @@ class GameEngine:
                 if syn in text and "platinum" not in text:
                     hair = "strawberry blonde" if "strawberry" in text else hair
         chest = "average"
-        for kw, val in (("huge breasts", "huge"), ("large breasts", "large"), ("busty", "large"),
-                        ("top heavy", "large"), ("big breasts", "large"), ("small breasts", "small"),
-                        ("flat chest", "flat"), ("perky", "small"), ("smaller chest", "small")):
+        for kw, val in (("huge breasts", "very large"), ("large breasts", "large"), ("busty", "large"),
+                        ("top heavy", "large"), ("big breasts", "large"),
+                        ("very small breasts", "very small"), ("tiny breasts", "very small"),
+                        ("small breasts", "small"), ("flat chest", "very small"),
+                        ("perky", "small"), ("smaller chest", "small")):
             if kw in text:
                 chest = val
                 break
-        # body: match longest phrases first ('very skinny' must not be eaten
-        # by a 'slim' substring), then map card synonyms onto the vocab
-        body_hits = []
+        # body: exactly ONE word on the plain scale. Scan the scale in
+        # order (skinny end first) and take the first hit; then map card
+        # synonyms onto the scale. Longest-first so 'very skinny' is not
+        # eaten by 'skinny'.
+        body = ["average"]
         for b in sorted(app["body"], key=len, reverse=True):
-            if b.lower() in text and not any(b in h for h in body_hits):
-                body_hits.append(b)
-        for syn, canon in (("morbidly obese", "very obese"), ("bbw", "overweight"),
-                           ("ssbbw", "very obese"), ("skinny", "slim"),
-                           ("fat", "plus-size"), ("heavyset", "plus-size"),
-                           ("full figured", "curvy"), ("obese", "very obese"),
-                           ("overweight", "overweight")):
-            if syn in text and canon not in body_hits:
-                body_hits.append(canon)
-        body = body_hits or ["average"]
+            if b.lower() in text:
+                body = [b]
+                break
+        else:
+            for syn, canon in (("morbidly obese", "obese"), ("ssbbw", "obese"),
+                               ("bbw", "chubby"), ("obese", "obese"),
+                               ("fat", "chubby"), ("heavyset", "chubby"),
+                               ("full figured", "chubby"), ("curvy", "chubby"),
+                               ("overweight", "chubby"), ("slim", "skinny"),
+                               ("athletic", "slender"), ("petite", "slender"),
+                               ("skinny", "skinny")):
+                if syn in text:
+                    body = [canon]
+                    break
         face = "pretty"
         for kw, val in (("gorgeous", "striking"), ("stunning", "striking"), ("beautiful", "striking"),
                         ("ugly", "unconventional"), ("plain", "plain"), ("cute", "cute"),
@@ -3163,8 +3232,9 @@ class GameEngine:
             if token.isdigit() and 18 <= int(token) <= 65:
                 age = int(token)
                 break
-        # height: cards say tall/short/petite etc - keep every match, else neutral
-        height_hits = [h for h in ("tall", "short", "petite") if h in text]
+        # height: one word, short -> tall. 'petite' counts as short.
+        height = "short" if ("short" in text or "petite" in text) else (
+            "tall" if "tall" in text else "average")
         # heritage: collect ALL keyword hits (a card can say 'white woman...'
         # AND 'from North Africa'), prefer the more specific regional term,
         # and map onto the canonical appearance.json vocab so imported women
@@ -3240,8 +3310,8 @@ class GameEngine:
             "card": {"description": card.get("description", ""), "personality": card.get("personality", ""),
                      "tags": card.get("tags", [])[:10]},
             "appearance": {"age": age, "hair": hair, "chest": chest, "body": body,
-                           "face": face, "heritage": heritage, "marks": []},
-            "height": height_hits,
+                           "height": height, "face": face, "heritage": heritage,
+                           "marks": []},
             "stances": stances, "traits": traits, "archetype": archetype_for_traits(self.data["archetypes"]["archetypes"], traits), "tolerance": tolerance,
             "gift_taste": gift_taste, "skill": 6, "spirit": 60,
             "rapport": 0, "stage": "stranger", "wages_owed": 0, "outfits": [], "gifted": [],
@@ -3272,7 +3342,10 @@ class GameEngine:
             if appearance.get("face") in app["face"]:
                 ap["face"] = appearance["face"]
             if appearance.get("body"):
-                ap["body"] = [b for b in appearance["body"] if b in app["body"]] or ap.get("body", [])
+                # one body word only - the first valid one wins
+                hit = next((b for b in appearance["body"] if b in app["body"]), None)
+                if hit:
+                    ap["body"] = [hit]
             if appearance.get("age") is not None:
                 try:
                     a = int(appearance["age"])
@@ -3281,9 +3354,12 @@ class GameEngine:
                     pass
             if appearance.get("heritage"):
                 ap["heritage"] = str(appearance["heritage"])[:40]
-            if appearance.get("height") is not None:
-                entry["height"] = [h for h in appearance["height"]
-                                   if h in ("tall", "short", "petite")]
+            if appearance.get("height"):
+                # one height word only ("short" / "average" / "tall")
+                hit = next((h for h in appearance["height"]
+                            if h in ("short", "average", "tall")), None)
+                if hit:
+                    ap["height"] = hit
         if traits is not None:
             vocab = set(self.data["personas"]["traits"])
             picked = [t for t in traits if t in vocab][:4]
@@ -3313,7 +3389,7 @@ Allowed fields (include only fields you are correcting):
 - appearance.hair: one of HAIR
 - appearance.chest: one of CHEST
 - appearance.face: one of FACE
-- appearance.body: array using only BODY words (1-3)
+- appearance.body: array with EXACTLY ONE word from BODY (the plain scale: very skinny, skinny, slender, average, chubby, obese)
 - appearance.age: integer 18-65
 - appearance.heritage: EXACTLY one of: Northern European, Mediterranean, Middle Eastern, North African, Sub-Saharan African, East Asian, Southeast Asian, South Asian, Latin American, Indigenous American, Pacific Islander, Mixed heritage. Pick the one that fits the card text AND does not contradict her name (a woman named Yuki is East Asian unless the card says otherwise). If the card contradicts the name (e.g. 'white woman named Yuki from North Africa'), follow the CARD TEXT, not the name.
 - traits: 2-4 items from TRAITS that match her personality
@@ -3433,9 +3509,9 @@ def _apply_llm_patch(sheet, patch, data):
         if pa.get("face") in app["face"]:
             ap["face"] = pa["face"]
         if isinstance(pa.get("body"), list):
-            hits = [b for b in pa["body"] if b in app["body"]][:3]
-            if hits:
-                ap["body"] = hits
+            hit = next((b for b in pa["body"] if b in app["body"]), None)
+            if hit:
+                ap["body"] = [hit]
         try:
             if pa.get("age") is not None:
                 ap["age"] = max(18, min(65, int(pa["age"])))
@@ -3443,6 +3519,8 @@ def _apply_llm_patch(sheet, patch, data):
             pass
         if pa.get("heritage"):
             ap["heritage"] = _canon_heritage(str(pa["heritage"])[:40], data)
+        if pa.get("height") in app.get("height", []):
+            ap["height"] = pa["height"]
     vocab = set(data["personas"]["traits"])
     if isinstance(patch.get("traits"), list):
         picked = [t for t in patch["traits"] if t in vocab][:4]

@@ -390,6 +390,14 @@ function viewNight() {
   return h;
 }
 
+function bodyHeight(g) {
+  // body is a one-word list; height is a single word. Plain, one line.
+  var a = g.appearance || {};
+  var b = Array.isArray(a.body) ? a.body.join(', ') : (a.body || '');
+  var h = a.height || 'average';
+  return b + ' - ' + h;
+}
+
 function viewRoster() {
   let h = '';
   if (!S.staff.length) h += '<div class="card dim">The House is empty. Visit the Market.</div>';
@@ -397,7 +405,7 @@ function viewRoster() {
   for (const g of S.staff) {
     h += '<div class="card"><div class="row">' + portrait(g, true) +
       '<div class="grow"><div class="girl-name">' + esc(g.name) + ', ' + g.appearance.age + '</div>' +
-      '<div class="girl-sub">' + esc(g.appearance.body.join(', ')) + ' - ' + esc(g.appearance.chest) + ' - ' +
+      '<div class="girl-sub">' + esc(bodyHeight(g)) + ' - ' + esc(g.appearance.chest) + ' - ' +
       esc(g.appearance.hair) + ' hair - ' + esc(g.appearance.heritage) + ' - ' + esc(g.appearance.face) + ' face' +
       (g.appearance.marks.length ? '<br>' + esc(g.appearance.marks.join(', ')) : '') + '</div>' +
       '<div>' + girlBadges(g) + '</div></div></div>' +
@@ -429,7 +437,7 @@ function viewMarket() {
   S.market.forEach((g, i) => {
     h += '<div class="card"><div class="row">' + portrait(g, true) +
       '<div class="grow"><div class="girl-name">' + esc(g.name) + ', ' + g.appearance.age + '</div>' +
-      '<div class="girl-sub">' + esc(g.appearance.body.join(', ')) + ' - ' + esc(g.appearance.chest) + ' - ' +
+      '<div class="girl-sub">' + esc(bodyHeight(g)) + ' - ' + esc(g.appearance.chest) + ' - ' +
       esc(g.appearance.hair) + ' hair - ' + esc(g.appearance.heritage) + ' - ' + esc(g.appearance.face) + ' face</div>' +
       '<div>' + girlBadges(g) + '</div>' +
       '<div class="girl-sub" style="margin-top:4px">Skill ' + g.skill + '</div>' +
@@ -581,7 +589,7 @@ function viewLibrary() {
   for (const g of S.library) {
     h += '<div class="card"><div class="row">' + portrait(g) +
       '<div class="grow"><div class="girl-name">' + esc(g.name) + ', ' + g.appearance.age + '</div>' +
-      '<div class="girl-sub">' + esc(g.appearance.body.join(', ')) + ' - ' + esc(g.appearance.hair) + ' hair - ' +
+      '<div class="girl-sub">' + esc(bodyHeight(g)) + ' - ' + esc(g.appearance.chest || '') + ' - ' + esc(g.appearance.hair) + ' hair - ' +
       esc(g.temperament) + '</div><div>' + girlBadges(g) + '</div>' +
       '<div class="btnrow"><button class="btn small" data-act="lib_review" data-first="' + esc(g.first) + '">Review sheet</button>' +
       (g.portrait_file
@@ -1227,7 +1235,7 @@ function chatInfoStrip(g) {
   var h = '<div class="dim" style="margin-bottom:10px;font-size:12.5px">' +
     esc(g.stage) +
     (outfits.length ? ' - wearing: ' + esc(outfits.join(', ')) : '') +
-    ' - ' + esc(g.appearance.hair) + ' hair, ' + esc(g.appearance.chest) + ', ' + esc(g.appearance.body.join(', ')) +
+    ' - ' + esc(g.appearance.hair) + ' hair, ' + esc(g.appearance.chest) + ', ' + esc(bodyHeight(g)) +
     ' - ' + esc(g.traits.join(', ')) + '</div>';
   return h;
 }
@@ -1797,13 +1805,8 @@ function libReviewSheet(first) {
   h += sel('Gift taste', 'libgift', V.gifts || [], g.gift_taste);
   h += '<div class="stance-row"><span>Age</span><input type="number" id="libage" min="18" max="65" value="' + g.appearance.age + '" style="width:70px"></div>';
   h += '<div class="stance-row"><span>Heritage</span>' + heritageSelect(g) + '</div>';
-  h += '<div class="stance-row"><span>Body</span><input type="text" id="libbody" value="' + esc((g.appearance.body || []).join(', ')) + '" style="width:160px" placeholder="comma separated"></div>';
-  h += '<div class="stance-row"><span>Height</span>';
-  for (const hh of ['tall', 'short', 'petite']) {
-    const on = (g.height || []).includes(hh);
-    h += '<label style="margin-right:10px"><input type="checkbox" id="libh_' + hh + '"' + (on ? ' checked' : '') + '> ' + hh + '</label>';
-  }
-  h += '</div>';
+  h += sel('Body', 'libbody', V.body || [], (g.appearance.body || [])[0] || 'average');
+  h += sel('Height', 'libheight', V.height || ['short', 'average', 'tall'], g.appearance.height || 'average');
   h += '<div class="stance-row"><span>Revealing tolerance (0-10)</span><input type="number" id="libtol" min="0" max="10" value="' + (g.tolerance != null ? g.tolerance : 4) + '" style="width:70px"></div>';
   h += '</div>';
   // traits (multi-select chips)
@@ -2139,10 +2142,8 @@ async function act(name, el) {
       hair: gv('libhair'), chest: gv('libchest'), face: gv('libface'),
       age: Number(gv('libage')) || undefined,
       heritage: gv('libheritage'),
-      body: gv('libbody').split(',').map((x) => x.trim()).filter(Boolean),
-      height: ['tall', 'short', 'petite'].filter((x) => {
-        const c = document.getElementById('libh_' + x); return c && c.checked;
-      }),
+      body: [gv('libbody')],
+      height: [gv('libheight')],
     };
     const tol = Number(gv('libtol'));
     const r = await api('/api/library_update', {

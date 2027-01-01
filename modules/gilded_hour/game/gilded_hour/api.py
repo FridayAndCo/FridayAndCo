@@ -110,6 +110,8 @@ class HouseState:
                               "chest": e.data["appearance"]["chest"],
                               "face": e.data["appearance"]["face"],
                               "body": e.data["appearance"]["body"],
+                              "height": e.data["appearance"].get("height", []),
+                              "height": e.data["appearance"].get("height", []),
                               "heritage": e.data["appearance"]["heritage"],
                               "traits": e.data["personas"]["traits"],
                               "gifts": e.data["personas"]["gifts"]},

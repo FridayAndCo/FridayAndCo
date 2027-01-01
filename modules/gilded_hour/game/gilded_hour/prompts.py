@@ -54,6 +54,11 @@ FACE_WORD = {
     "unconventional": "unconventional, characterful",
 }
 
+# height words an image generator understands (short/average/tall)
+def _height_phrase(a):
+    h = a.get("height", "average")
+    return {"short": "short", "tall": "tall"}.get(h, "")
+
 
 def venue_descriptor(venue, girl, variant=0, lora_tag=None, outfits=None,
                      makeup=None):
@@ -72,9 +77,11 @@ def venue_descriptor(venue, girl, variant=0, lora_tag=None, outfits=None,
         "point of view photograph, the viewer is the one spending time with her",
         "a %d-year-old %s woman" % (a["age"], a.get("heritage", "")),
         "%s build" % ", ".join(a["body"]),
+        _height_phrase(a),
         "%s %s hair" % (a["hair"], a.get("hair_style", "long" if a["age"] < 50 else "short")),
         "%s face" % FACE_WORD.get(a["face"], "pretty"),
     ]
+    parts = [p for p in parts if p]
     if marks:
         parts.append("with " + marks)
     if outfits:
@@ -127,9 +134,10 @@ def shoot_prompt(defn, girl, beat, outfits=None, makeup=None,
     outfits = [o for o in (outfits or []) if "perfume" not in o.lower()]
 
     identity = ("Professional editorial photograph of a %d-year-old %s woman, "
-                "%s, with a %s build, a %s chest, %s %s hair and a %s face%s." % (
+                "%s, with a %s build, %s, a %s chest, %s %s hair and a %s face%s." % (
                     age, a.get("heritage", ""), _age_phrase(age, a["hair"]),
-                    ", ".join(a["body"]), a["chest"],
+                    ", ".join(a["body"]), _height_phrase(a) or "of average height",
+                    a["chest"],
                     a["hair"], a.get("hair_style", "long" if age < 50 else "short"),
                     FACE_WORD.get(a["face"], "pretty"),
                     (", with " + marks) if marks else ""))
@@ -247,6 +255,7 @@ def girl_prompt(girl, scene="portrait", outfits=None, lora_tag=None,
     parts = [
         "professional photograph of a %d-year-old %s woman" % (age, a.get("heritage", "")),
         "%s build" % body,
+        _height_phrase(a),
         "%s chest" % a["chest"],
         "%s %s hair" % (a["hair"], a.get("hair_style", "long" if age < 50 else "short")),
         "%s face" % FACE_WORD.get(a["face"], "pretty"),
@@ -290,6 +299,7 @@ def pictorial_prompt(defn, girl, beat, outfits=None, makeup=None,
     parts = [
         "professional photograph of a %d-year-old %s woman" % (a["age"], a.get("heritage", "")),
         "%s build" % ", ".join(a["body"]),
+        _height_phrase(a),
         "%s chest" % a["chest"],
         "%s %s hair" % (a["hair"], a.get("hair_style", "long" if a["age"] < 50 else "short")),
         "%s face" % FACE_WORD.get(a["face"], "pretty"),
@@ -364,6 +374,7 @@ def room_prompt(girl, direction=None, keep=None, nude=False, makeup=None,
     parts = [
         "professional photograph of a %d-year-old %s woman" % (a["age"], a.get("heritage", "")),
         "%s build" % ", ".join(a["body"]),
+        _height_phrase(a),
         "%s chest" % a["chest"],
         "%s %s hair" % (a["hair"], a.get("hair_style", "long" if a["age"] < 50 else "short")),
         "%s face" % FACE_WORD.get(a["face"], "pretty"),

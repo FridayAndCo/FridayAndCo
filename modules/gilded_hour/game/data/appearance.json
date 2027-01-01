@@ -16,26 +16,24 @@
   "dyed purple"
  ],
  "chest": [
-  "flat",
+  "very small",
   "small",
   "average",
   "large",
-  "huge"
+  "very large"
  ],
  "body": [
-  "slim",
-  "slender",
-  "petite",
-  "athletic",
-  "average",
-  "curvy",
-  "chubby",
-  "plus-size",
-  "tall",
-  "short",
   "very skinny",
-  "overweight",
-  "very obese"
+  "skinny",
+  "slender",
+  "average",
+  "chubby",
+  "obese"
+ ],
+ "height": [
+  "short",
+  "average",
+  "tall"
  ],
  "face": [
   "striking",
@@ -62,7 +60,9 @@
   "tattoos",
   "piercings",
   "glasses",
-  "freckles",
+  "freckles"
+ ],
+ "rare_marks": [
   "scars",
   "birthmark",
   "vitiligo"
@@ -80,20 +80,5 @@
   "afro",
   "cornrows",
   "buzz cut"
- ],
- "weight_class": [
-  "slim",
-  "average",
-  "curvy",
-  "chubby",
-  "plus-size",
-  "overweight",
-  "very obese"
- ],
- "frame": [
-  "petite",
-  "tall",
-  "athletic",
-  "slender"
  ]
 }
